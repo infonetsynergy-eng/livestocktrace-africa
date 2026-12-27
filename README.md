@@ -15,7 +15,7 @@ This repository is public. Never put a secret key, a password or real personal d
 `python3 -m http.server 8080`, then open http://localhost:8080. The camera needs `localhost` or an `https` address.
 
 ## Put it online
-GitHub Pages: Settings, Pages, "Deploy from a branch", branch `main`, folder `/ (root)`. Printed QR labels hold the page's address, so print them again if the address changes.
+Netlify: publish this folder as it is, with no build command (`netlify.toml` says so). The page works at any address. Printed QR labels hold the address that the labels page was opened at, so open it at the final address before printing, and print again if the address changes.
 
 ## Good to know
 - The records come from the demonstration service named at the top of `app.js`. The address is also in the `Content-Security-Policy` line of `index.html`; change both together.
