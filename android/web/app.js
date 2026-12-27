@@ -51,11 +51,10 @@ function onSubmit(f) {
 }
 function signInPage(again) {
   const text = notice; notice = '';
-  paint(`<div class="narrow"><h1>Sign in</h1>${text ? `<p class="box warn">${h(text)}</p>` : ''}<p>${again ? 'Your records are safe on this phone. Sign in again to send them.' : 'You need the internet once, to sign in. After that you can work without it.'}</p><form novalidate data-busy>
+  paint(`<div class="narrow"><h1>Sign in</h1>${text ? `<p class="box warn">${h(text)}</p>` : ''}<p>${again ? 'Your records are safe on this phone. Sign in again to send them.' : 'You need the internet once, to sign in. After that you can work without it.'}</p><p class="box">First time, or forgot your password? Open the one-time link you were given and choose a password. Then sign in here.</p><form novalidate data-busy>
   <div class="f"><label for="username">Sign-in name</label><input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" value="${h(again)}"></div>
   <div class="f"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" maxlength="72"></div>
-  <p class="err" role="alert"></p><div class="acts"><button class="btn">Sign in</button>${service.state().people.length ? '<a class="btn two" href="#people">Choose a person</a>' : ''}</div></form>
-  <p class="soft">New here, or forgot your password? Ask your administrator for a link and open it in your browser first.</p></div>`);
+  <p class="err" role="alert"></p><div class="acts"><button class="btn">Sign in</button>${service.state().people.length ? '<a class="btn two" href="#people">Choose a person</a>' : ''}</div></form></div>`);
   onSubmit(async () => {
     const n = $('username'), p = $('password'); if (!n.value.trim()) throw new Problem('Type your sign-in name', n); if (!p.value) throw new Problem('Type your password', p);
     try { await service.signIn(n.value.trim(), p.value); } catch (e) { throw e.offline ? new Problem('There is no connection. Connect to the internet to sign in.') : e; }
