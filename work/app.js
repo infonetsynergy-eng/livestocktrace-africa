@@ -269,21 +269,31 @@ page.addEventListener('submit', async (e) => {
   e.submitter && (e.submitter.disabled = true); try { const r = await service.call('POST', '/v1/review/' + id, { decision, note }); if (r.outcome === 'rejected') throw Error(r.reason); notices.push({ good: true, text: decision === 'accept' ? 'Accepted and saved' : 'Dismissed' }); route(); } catch (x) { err.textContent = x.message; } finally { e.submitter && (e.submitter.disabled = false); }
 });
 let newLink = null;
+/** A one-time link that was just made. It is shown once. */
+function linkBox() {
+  const made = newLink; newLink = null; if (!made) return ''; const url = `${location.origin}${location.pathname}#join-${made.token}`;
+  return `<section class="box good" role="status"><p><strong>Send this link to ${h(made.who)}.</strong> It works once, until ${h(day(made.expires_at))}. Anyone who has it can use it, so send it only to them.</p><p><code id="made">${h(url)}</code></p><div class="acts"><button class="btn" data-copy>Copy the link</button>${navigator.share ? '<button class="btn two" data-share>Share</button>' : ''}</div></section>`;
+}
+const licenceFields = `<div id="licence" hidden>${field('licence_no', 'Licence number', '<input id="licence_no" maxlength="60">')}${field('licence_issuer', 'Who issued the licence', '<input id="licence_issuer" maxlength="60">')}${field('valid_until', 'Licence ends on', '<input id="valid_until" type="date">')}</div>`;
+const licenceGiven = () => {
+  if ($('licence').hidden) return {}; const given = {};
+  for (const [k, text] of [['licence_no', 'Type the licence number'], ['licence_issuer', 'Type who issued the licence'], ['valid_until', 'Choose the day the licence ends']]) { given[k] = $(k).value.trim(); if (!given[k]) throw new Problem(text, $(k)); }
+  return given;
+};
 async function teamPage(live) {
   const j = job(); if (!j.admin) return go('#'); const [t, dir] = await Promise.all([service.get('/v1/team/' + j.org_id), service.get('/v1/directory')]); if (!live()) return;
-  const helpers = dir.filter((o) => ['vet', 'inspector', 'certifier'].includes(o.kind) && !t.partners.some((p) => p.id === o.id)), made = newLink; newLink = null;
-  const url = made && `${location.origin}${location.pathname}#join-${made.token}`;
-  paint(`<div class="narrow"><h1>People</h1>${noticeList()}${made ? `<section class="box good" role="status"><p><strong>Send this link to ${h(made.who)}.</strong> It works once, until ${h(day(made.expires_at))}. Anyone who has it can use it, so send it only to them.</p><p><code id="made">${h(url)}</code></p><div class="acts"><button class="btn" data-copy>Copy the link</button>${navigator.share ? '<button class="btn two" data-share>Share</button>' : ''}</div></section>` : ''}
+  const helpers = dir.filter((o) => ['vet', 'inspector', 'certifier'].includes(o.kind) && !t.partners.some((p) => p.id === o.id));
+  paint(`<div class="narrow"><h1>People</h1>${noticeList()}${linkBox()}
   <ul class="team">${t.people.map((p) => `<li><div><strong>${h(p.label)}</strong><small>${h([...p.roles.map((r) => ROLES[r] ?? r), p.admin ? 'Administrator' : ''].filter(Boolean).join(', '))}${p.username ? `. Signs in as ${h(p.username)}` : '. No sign-in yet'}${p.licence_until ? `. Licence until ${h(day(p.licence_until))}` : ''}</small></div>${p.id === me.user ? '' : `<div class="acts">${p.username ? `<button class="btn two small" data-reset="${h(p.id)}" data-who="${h(p.label)}">New password link</button>` : ''}<button class="btn two small" data-remove="${h(p.id)}" data-who="${h(p.label)}">Remove</button></div>`}</li>`).join('')}
   ${t.invites.map((i) => `<li><div><strong>${h(i.label ?? 'New password link')}</strong><small>Link sent, not used yet</small></div><div class="acts"><button class="btn two small" data-cancel="${h(i.id)}">Cancel the link</button></div></li>`).join('')}</ul>
   <h2>Add a person</h2><form novalidate>${field('label', 'Name', '<input id="label" maxlength="60" autocomplete="off">', 'Use an invented name for this demonstration.')}
   <div class="f"><label for="role">Job</label><select id="role">${t.roles.map((r) => `<option value="${h(r)}">${h(ROLES[r] ?? r)}</option>`).join('')}</select></div>
-  <div id="licence" hidden>${field('licence_no', 'Licence number', '<input id="licence_no" maxlength="60">')}${field('licence_issuer', 'Who issued the licence', '<input id="licence_issuer" maxlength="60">')}${field('valid_until', 'Licence ends on', '<input id="valid_until" type="date">')}</div>
+  ${licenceFields}
   <label class="tick"><input type="checkbox" id="admin"><span>Also an administrator</span></label><p class="err" role="alert"></p><div class="acts"><button class="btn">Make the link</button></div></form>
   <h2>Businesses you work with</h2><p>These can see your animals and batches and do their own part, such as approving a treatment.</p>${t.partners.length ? `<ul class="team">${t.partners.map((p) => `<li><div><strong>${h(p.name)}</strong><small>${h(KINDS[p.kind] ?? p.kind)}</small></div><div class="acts"><button class="btn two small" data-ungrant="${h(p.id)}">Stop access</button></div></li>`).join('')}</ul>` : '<p class="soft">None yet.</p>'}
   ${helpers.length ? `<div class="f"><label for="partner">Give access to</label><div class="line"><select id="partner">${helpers.map((o) => `<option value="${h(o.id)}">${h(o.name)}, ${h(KINDS[o.kind])}, ${h(country(o.country))}</option>`).join('')}</select><button class="btn two" type="button" data-grant>Give access</button></div></div>` : ''}</div>`);
   const licence = () => { $('licence').hidden = !['vet', 'inspector', 'halal'].includes($('role').value); }; $('role').onchange = licence; licence();
-  onSubmit(async () => { const who = $('label').value.trim(); if (!who) throw new Problem('Type a name', $('label')); const pro = !$('licence').hidden; const r = await service.call('POST', '/v1/invites', { org_id: j.org_id, label: who, role: $('role').value, admin: $('admin').checked, ...(pro && { licence_no: $('licence_no').value, licence_issuer: $('licence_issuer').value, valid_until: $('valid_until').value }) }); newLink = { ...r, who }; route(); });
+  onSubmit(async () => { const who = $('label').value.trim(); if (!who) throw new Problem('Type a name', $('label')); const r = await service.call('POST', '/v1/invites', { org_id: j.org_id, label: who, role: $('role').value, admin: $('admin').checked, ...licenceGiven() }); newLink = { ...r, who }; route(); });
 }
 async function teamAction(s, b) {
   const org = job().org_id, sure = (text) => { if (b.dataset.sure) return true; b.dataset.sure = '1'; b.textContent = text; return false; };
@@ -294,19 +304,63 @@ async function teamAction(s, b) {
   if ('grant' in s) { await service.call('POST', '/v1/grants', { grantor_org: org, grantee_org: $('partner').value }); return route(); }
 }
 
+/* ---------- platform operator ---------- */
+const COUNTRIES = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
+const PRO = ['vet', 'inspector', 'certifier'], NO_PLACE = [...PRO, 'exporter', 'transport'];
+const standing = (o) => !o.active ? 'Suspended' : o.administrators ? `${o.administrators} ${o.administrators === 1 ? 'administrator' : 'administrators'}` : o.link_open ? 'Link sent, not used yet' : 'No administrator yet';
+async function businessesPage(live) {
+  const l = await service.get('/v1/businesses'); if (!live()) return;
+  paint(`<div class="narrow"><h1>Businesses</h1>${noticeList()}<div class="acts"><a class="btn" href="#newbusiness">Add a business</a></div>
+  ${l.length > 6 ? field('search', 'Search', '<input id="search" class="filter" type="search" placeholder="Name, kind or country">') : ''}
+  ${l.length ? `<ul class="todo">${l.map((o) => `<li data-find="${h(`${o.name} ${KINDS[o.kind] ?? o.kind} ${country(o.country)}`.toLowerCase())}"><a href="#business-${h(o.id)}"><strong>${h(o.name)}</strong><small>${h(KINDS[o.kind] ?? o.kind)}, ${h(country(o.country))}. ${h(standing(o))}</small></a></li>`).join('')}</ul>` : '<p>No business is registered yet.</p>'}</div>`);
+  const f = page.querySelector('.filter'); if (f) f.oninput = () => { const q = f.value.trim().toLowerCase(); for (const r of page.querySelectorAll('li[data-find]')) r.hidden = !r.dataset.find.includes(q); };
+}
+async function newBusinessPage() {
+  const places = COUNTRIES.map((c) => [c, country(c)]).sort((a, b) => a[1].localeCompare(b[1]));
+  paint(`<div class="narrow"><a class="back" href="#businesses">Back to businesses</a><h1>Add a business</h1><form novalidate>
+  ${field('bname', 'Name of the business', '<input id="bname" maxlength="100" autocomplete="off">', 'Use an invented name for this demonstration.')}
+  ${field('kind', 'Kind of business', `<select id="kind"><option value="">Choose</option>${Object.entries(KINDS).map(([k, l]) => `<option value="${k}">${h(l)}</option>`).join('')}</select>`)}
+  ${field('country', 'Country', `<select id="country"><option value="">Choose</option>${places.map(([k, l]) => `<option value="${k}">${h(l)}</option>`).join('')}</select>`)}
+  <div id="where">${field('region', 'State or region (optional)', '<input id="region" maxlength="80" autocomplete="off">')}${field('place', 'Name of the place (optional)', '<input id="place" maxlength="120" autocomplete="off">', 'Only if it differs from the name of the business.')}</div>
+  <h2>First administrator</h2><p>This person gets a one-time link, chooses a password, and adds the other people.</p>
+  ${field('label', 'Name', '<input id="label" maxlength="60" autocomplete="off">')}${licenceFields}
+  <p class="err" role="alert"></p><div class="acts"><button class="btn">Add and make the link</button></div></form></div>`);
+  const kind = $('kind'), fit = () => { $('licence').hidden = !PRO.includes(kind.value); $('where').hidden = NO_PLACE.includes(kind.value); }; kind.onchange = fit; fit();
+  onSubmit(async () => {
+    const need = (k, text) => { const v = $(k).value.trim(); if (!v) throw new Problem(text, $(k)); return v; };
+    const b = { name: need('bname', 'Type the name of the business'), kind: need('kind', 'Choose the kind of business'), country: need('country', 'Choose the country') }, who = need('label', 'Type the name of the first administrator');
+    if (!$('where').hidden) { b.region = $('region').value.trim(); b.place = $('place').value.trim(); }
+    const r = await service.call('POST', '/v1/businesses', { ...b, administrator: { label: who, ...licenceGiven() } }); newLink = { ...r.link, who }; notices.push({ good: true, text: `${b.name} is added` }); go('#business-' + r.id);
+  });
+}
+async function businessPage(id, live) {
+  const o = (await service.get('/v1/businesses')).find((x) => x.id === id); if (!live()) return; if (!o) return go('#businesses');
+  paint(`<div class="narrow"><a class="back" href="#businesses">Back to businesses</a><h1>${h(o.name)}</h1>${noticeList()}${linkBox()}${facts([['Kind', KINDS[o.kind] ?? o.kind], ['Country', country(o.country)], ['Added', day(o.created_at)], ['State', standing(o)]])}
+  ${o.active ? `<h2>New administrator link</h2><p>${o.administrators ? 'This adds one more administrator. Those already there keep their sign-in.' : 'Use this when the first link was lost or ran out. An earlier unused link stops working.'}</p><form novalidate>${field('label', 'Name of the administrator', '<input id="label" maxlength="60" autocomplete="off">')}${licenceFields}<p class="err" role="alert"></p><div class="acts"><button class="btn">Make a new link</button></div></form>
+  <h2>Suspend this business</h2><p>Its people can no longer record anything. Records already made stay.</p>${field('why', 'Reason', '<input id="why" maxlength="200" autocomplete="off">')}<p class="err" id="whyerr" role="alert"></p><div class="acts"><button class="btn two" data-suspend="${h(o.id)}">Suspend</button></div>` : `<p class="box warn">This business is suspended. Its records stay.</p><div class="acts"><button class="btn" data-restore="${h(o.id)}">Let it back in</button></div>`}</div>`);
+  if (!o.active) return; $('licence').hidden = !PRO.includes(o.kind);
+  onSubmit(async () => { const who = $('label').value.trim(); if (!who) throw new Problem('Type a name', $('label')); newLink = { ...(await service.call('POST', `/v1/businesses/${o.id}/link`, { administrator: { label: who, ...licenceGiven() } })).link, who }; route(); });
+}
+async function businessAction(s) {
+  if (s.restore) { await service.call('POST', `/v1/businesses/${s.restore}/active`, { active: true }); notices.push({ good: true, text: 'This business can work again' }); return route(); }
+  const why = $('why').value.trim(); if (!why) { $('whyerr').textContent = 'Write a reason first'; $('why').focus(); return; }
+  await service.call('POST', `/v1/businesses/${s.suspend}/active`, { active: false, why }); route();
+}
+
 /* ---------- start ---------- */
 let visit = 0, moved = false;
 const go = (hash) => { if (location.hash === hash || hash === '#' && !location.hash) route(); else location.hash = hash; };
 async function route() {
   const mine = ++visit, live = () => mine === visit, at = decodeURIComponent(location.hash.slice(1)), join = /^join-([\w-]{20,100})$/.exec(at)?.[1];
   if (moved) { scrollTo(0, 0); page.focus({ preventScroll: true }); } moved = true;
-  const top = () => { const p = service.current(), w = $('who'); w.hidden = !p || !!join; w.textContent = p ? p.username : ''; $('tabs').hidden = !p || !me || !!join; if (!p || !me) return; const j = job(), tabs = [['', 'Today'], ['animals', 'Animals'], ['meat', 'Meat'], ...(j.admin ? [['team', 'People']] : [])]; $('tabs').firstElementChild.innerHTML = tabs.map(([k, l]) => `<a href="#${k}" ${at === k ? 'aria-current="page"' : ''}>${l}</a>`).join('') + '<a href="reports/">Reports</a>'; };
+  const top = () => { const p = service.current(), w = $('who'); w.hidden = !p || !!join; w.textContent = p ? p.username : ''; $('tabs').hidden = !p || !me || !!join; if (!p || !me) return; const j = job(), works = me.roles.length > 0, tabs = [...(works ? [['', 'Today'], ['animals', 'Animals'], ['meat', 'Meat']] : []), ...(j.admin ? [['team', 'People']] : []), ...(me.operator ? [['businesses', 'Businesses']] : [])]; $('tabs').firstElementChild.innerHTML = tabs.map(([k, l]) => `<a href="#${k}" ${at === k || !works ? 'aria-current="page"' : ''}>${l}</a>`).join('') + (works ? '<a href="reports/">Reports</a>' : ''); };
   top(); if (join) return joinPage(join, live); if (!service.current()) return signInPage(service.people().length ? '' : notices.splice(0).map((n) => n.text).join(' '));
   if (!page.querySelector('.wrap') || page.querySelector('.narrow form')) paint('<p role="status" class="lead">Loading</p>');
   try {
-    if (!await ready() || !live()) return; top(); if (!me.roles.length) return paint('<h1>No job is set up</h1><p>This account is not linked to a business now. Ask your administrator.</p>');
+    if (!await ready() || !live()) return; top(); if (!me.roles.length && !me.operator) return paint('<h1>No job is set up</h1><p>This account is not linked to a business now. Ask your administrator.</p>');
     const [name, id] = at.split(/\/(.*)/s);
-    if (name.startsWith('do-')) await record(name.slice(3), id, live); else if (name.startsWith('code-')) { const c = codeIn(name.slice(5)); if (c) await codePage(c, live); else go('#'); }
+    if (me.operator && name === 'newbusiness') await newBusinessPage(); else if (me.operator && name.startsWith('business-')) await businessPage(name.slice(9), live); else if (me.operator && (name === 'businesses' || !me.roles.length)) await businessesPage(live);
+    else if (name.startsWith('do-')) await record(name.slice(3), id, live); else if (name.startsWith('code-')) { const c = codeIn(name.slice(5)); if (c) await codePage(c, live); else go('#'); }
     else if (name.startsWith('file-')) { const c = codeIn(name.slice(5)); if (c) await filePage(c, live); else go('#'); }
     else if (name === 'animals') await animalsPage(live); else if (name === 'meat') await meatPage(live); else if (name === 'team') await teamPage(live); else if (name === 'held') await heldPage(live); else await home(live);
   } catch (e) {
@@ -325,6 +379,7 @@ page.addEventListener('click', async (e) => {
   if (s.open || s.unfile) { b.disabled = true; await fileAction(s, b); b.disabled = false; return; }
   try {
     if (s.trace) { const t = await service.get('/v1/trace/' + s.trace), line = (k, l) => `<h3>${k}</h3><p>${l.length ? l.map((c) => k === 'Packs in shops' ? `<a href="../#v-${h(c)}">${h(show(c))}</a>` : link(c)).join(', ') : 'None you can see'}</p>`; $('trace').innerHTML = `<h2>Trace</h2>${line('Animals it came from', t.animals)}${line('Batches', t.batches)}${line('Packs in shops', t.packs)}`; }
+    if (s.suspend || s.restore) await businessAction(s);
     if (s.reset || s.remove || s.cancel || s.ungrant || 'grant' in s) await teamAction(s, b);
   } catch (x) { notices.push({ bad: true, text: x.message }); route(); }
 });
