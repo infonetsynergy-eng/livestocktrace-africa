@@ -3,23 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LivestockTrace: record work (demonstration)</title>
-<meta name="description" content="Demonstration with invented data. Sign in to record work on the farm, at the slaughterhouse and in the shop.">
+<title>LivestockTrace: platform (demonstration)</title>
+<meta name="description" content="Demonstration with invented data. Livestock identification, veterinary records, movement, halal assurance, processing and traceability.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#8c3518">
+<meta name="theme-color" content="#1d2321">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src https://clulubtmmxaawjqdgief.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src https://clulubtmmxaawjqdgief.supabase.co https://blockstream.info https://mempool.space; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="work.css">
 </head>
 <body>
-<div class="demo noprint">Demonstration only. Use invented names, animals and numbers.</div>
-<header><div class="wrap"><a class="name" href="#">LivestockTrace Africa</a><button id="who" hidden></button></div></header>
-<nav id="tabs" class="noprint" aria-label="Main" hidden><div class="wrap"></div></nav>
-<main id="page" tabindex="-1"><noscript><p class="wrap">This page needs JavaScript.</p></noscript></main>
-<footer class="noprint"><div class="wrap"><p>Each record is signed on this device and can only be added to, never quietly changed. <a href="../">Check a pack</a></p></div></footer>
+<div id="shell" class="out">
+<aside id="side" hidden><a class="brand" href="#">LivestockTrace <span>Africa</span></a><nav aria-label="Modules"></nav><p class="demonote">Demonstration only. Use invented names, animals and numbers.</p></aside>
+<div>
+<div id="bar" class="noprint" hidden>
+<button id="menu" class="btn two small" type="button" aria-controls="side" aria-expanded="false">Menu</button>
+<form id="look" role="search" novalidate><input id="find" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" aria-label="Open a code or search the registry" placeholder="Code, breed or place"><button>Open</button><button type="button" id="aimscan" class="wideonly">Scan</button></form>
+<span class="gap"></span><span id="net" role="status"></span>
+<button id="new" class="btn small wideonly" type="button" hidden>New record</button>
+<button id="who" type="button" aria-label="Change person"></button>
+</div>
+<div id="notes" class="noprint"></div>
+<main id="page" tabindex="-1"><noscript><p>This page needs JavaScript.</p></noscript></main>
+</div>
+</div>
+<nav id="tabbar" class="noprint" aria-label="Main" hidden></nav>
 <dialog id="people" aria-label="Who is working"></dialog>
+<dialog id="record" aria-labelledby="recordtitle"></dialog>
 <dialog id="viewer" aria-label="Picture"></dialog>
 <dialog id="scanner" aria-labelledby="aim">
 <p id="aim">Point the camera at the QR code</p>

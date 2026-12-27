@@ -1,0 +1,19 @@
+// Settings: the account, the keys that sign records, the places of the business, and what the platform can and cannot do yet.
+import { ROLES } from '../forms.js';
+import { MODULES, PLANNED, mine } from '../modules.js';
+import * as service from '../service.js';
+import { job, reload, who } from '../session.js';
+import { again, clicks, country, day, facts, h, head, many, notices, paint, st } from '../ui.js';
+import { PLACES } from './places.js';
+
+export async function settingsPage(live) {
+  await reload(); if (!live()) return; const me = who(), j = job(), p = service.current(), own = mine(j), places = me.places.filter((l) => l.org_id === j.org_id), used = me.phones.filter((d) => !d.cancelled_at), gone = me.phones.length - used.length;
+  paint(`${head('Settings')}<div class="duo"><div>
+  <section class="sec"><h2>Signing devices</h2><p class="soft">Each device has its own key. It is made on the device and never leaves it. Cancel a device that was lost or sold. Records it already signed stay valid.</p>${used.length ? `<ul class="team">${used.map((d) => `<li><div><strong>${h(d.label)}</strong><small>Added ${h(day(d.created_at))}</small></div><button class="btn two small" data-device="${h(d.id)}" data-who="${h(d.label)}">Cancel this device</button></li>`).join('')}</ul>` : '<p>No device is active.</p>'}${gone ? `<p class="soft">${many(gone, 'device was', 'devices were')} cancelled earlier.</p>` : ''}</section>
+  ${j.org_id ? `<section class="sec"><h2>Places of ${h(j.organisation)}${j.admin ? '<a href="#newplace">Add a place</a>' : ''}</h2>${places.length ? `<table><thead><tr><th>Name</th><th>Kind</th><th>Region</th></tr></thead><tbody>${places.map((l) => `<tr><td>${h(l.name)}</td><td>${h(PLACES[l.kind] ?? l.kind)}</td><td>${h([l.region, country(l.country)].filter(Boolean).join(', '))}</td></tr>`).join('')}</tbody></table>` : '<p class="soft">This business has no place of its own.</p>'}</section>` : ''}
+  <section class="sec"><h2>Modules</h2><table><thead><tr><th>Module</th><th>What it does</th><th>Status</th></tr></thead><tbody>${MODULES.map((m) => `<tr><td>${own.includes(m) ? `<a href="#${m.k}">${h(m.name)}</a>` : h(m.name)}</td><td>${h(m.what)}</td><td>${st('ok', 'Working')}${own.includes(m) ? '' : '<small>Not for this job</small>'}</td></tr>`).join('')}${PLANNED.map(([n, why]) => `<tr><td>${h(n)}</td><td>${h(why)}</td><td>${st('off', 'Planned')}</td></tr>`).join('')}</tbody></table></section></div><div>
+  <section class="sec"><h2>Account</h2>${facts([['Sign-in name', p.username], ['Name', p.label], ...(j.org_id ? [['Business', j.organisation], ['Country', country(j.country)], ['Job', ROLES[j.role] ?? j.role]] : []), ['Administrator', j.admin ? 'Yes' : 'No'], ['Licence valid until', j.valid_until ? day(j.valid_until) : ''], ['Platform operator', me.operator ? 'Yes' : '']])}<p class="soft">For a new password, ask your administrator for a link.</p></section>
+  ${me.roles.length > 1 ? `<section class="sec"><h2>Your jobs</h2><ul class="names one">${me.roles.map((r) => `<li>${h(ROLES[r.role] ?? r.role)}<small>${h(r.organisation)}</small></li>`).join('')}</ul></section>` : ''}
+  <section class="sec"><h2>About this version</h2><p>This is a demonstration with invented businesses, people, animals and certificates. It is not an official register and gives no certificate.</p><p><a href="../">Public product check</a><br><a href="../app/">Guided walk-through</a></p></section></div></div>`);
+  clicks(async (s, b) => { if (!s.device) return; if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Press again to cancel it'; b.classList.add('danger'); return; } await service.call('DELETE', '/v1/devices/' + s.device); notices.push({ good: true, text: `${s.who} can no longer sign records. If it is this device, sign in again with your password to make a new key.` }); again(); });
+}
