@@ -33,7 +33,7 @@ await step('no connection: register, vaccinate, weigh, give medicine, split, a d
   await go(`#do-split/${herd}`); await page.fill('#v-head', '10'); await save(); await say('Saved on this phone');
   await go('#do-accept/H-TEST'); await save(); await say('Saved on this phone');
   assert.equal((await unsent()).length, 7); await line('7 records waiting to send'); await go('#animals'); await say('28 head'); await say('10 head'); await shot('5-animals'); await go('#queue'); await say('7 records waiting to send'); await shot('6-waiting');
-  await go('#code-' + goat); await say('Not clear for slaughter'); await today(); assert.equal(await page.getByText('offered to you').count(), 0);
+  await go('#code-' + goat); await say('Not clear for slaughter'); await page.screenshot({ path: `${out}/9-animal.png`, fullPage: true }); await today(); assert.equal(await page.getByText('offered to you').count(), 0);
 });
 await step('records survive closing the app, and signing out is refused while they wait', async () => {
   await page.reload(); await line('7 records waiting to send'); await go('#people'); await page.locator('[data-out]').click(); await say('Some records are not sent yet');

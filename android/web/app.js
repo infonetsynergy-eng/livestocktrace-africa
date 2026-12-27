@@ -1,5 +1,4 @@
 // The farm app's screens. They read only the copy on this phone, so they work the same with and without internet.
-import { draw } from './art.js';
 import { codeIn, show } from './codes.js';
 import { FORMS, PAST, ROLES, waiting } from './forms.js';
 import { load, scan } from './scan.js';
@@ -13,8 +12,12 @@ const day = (d) => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDat
 const when = (d) => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const country = (c) => { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(c); } catch { return c; } };
 const many = (n, a, b) => `${n} ${n === 1 ? a : b}`, records = (n) => many(n, 'record', 'records');
-const paint = (html) => { page.innerHTML = `<div class="wrap">${html}</div>`; };
-const facts = (list) => `<dl>${list.filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => `<div><dt>${h(k)}</dt><dd>${h(v)}</dd></div>`).join('')}</dl>`;
+const paint = (html) => { page.innerHTML = html; };
+const facts = (list, kind = '') => `<dl class="${kind}">${list.filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => `<div><dt>${h(k)}</dt><dd>${h(v)}</dd></div>`).join('')}</dl>`;
+/** A status is always a small square and a word, never a colour alone. */
+const st = (kind, word) => `<span class="st ${kind}">${h(word)}</span>`;
+const STATES = { farm: ['ok', 'Alive'], transit: ['warn', 'On the road'], slaughtered: ['off', 'Slaughtered'], dead: ['off', 'Dead'] };
+const state = (a) => a.missing ? st('bad', 'Missing') : st(...STATES[a.status]);
 class Problem extends Error { constructor(message, focus) { super(message); this.focus = focus; } }
 
 /** Everything a screen needs, or null when nobody is signed in or no copy has arrived yet. */
@@ -79,10 +82,9 @@ const longBox = (x) => x.days >= 14 ? `<p class="box warn">This phone has not re
 const allowed = (x, t) => x.rights.includes(t) && !(x.days >= 14 && APPROVALS.includes(t));
 function home(x) {
   const list = waiting(x.work, x).filter(([t]) => allowed(x, t)), groups = Object.fromEntries(GROUPS.map((g) => [g, Object.keys(FORMS).filter((t) => FORMS[t].group === g && x.rights.includes(t))]));
-  paint(`<p class="job">${h(ROLES[x.role])}<br><strong>${h(x.job.organisation)}</strong></p>${clockBox(x)}${longBox(x)}${answers(x)}
-  ${list.length ? `<h1>Waiting for you</h1><ul class="todo">${list.map(([t, i, a, b]) => `<li><a href="#do-${t}${i ? '/' + h(encodeURIComponent(i)) : ''}"><strong>${h(a)}</strong><small>${h(b)}</small></a></li>`).join('')}</ul>` : ''}
-  ${Object.entries(groups).filter(([, l]) => l.length).map(([g, l]) => `<h2>${h(g)}</h2><div class="grid">${l.map((t) => `<a class="btn two" href="#do-${t}">${h(FORMS[t].title)}</a>`).join('')}</div>`).join('')}
-  <p class="soft">Animals last updated ${h(when(x.person.contact))}.</p>`);
+  paint(`<div class="head"><div><h1>${h(x.job.organisation)}</h1><p>${h(ROLES[x.role])}. Animals last updated ${h(when(x.person.contact))}.</p></div></div>${clockBox(x)}${longBox(x)}${answers(x)}
+  ${list.length ? `<section class="sec"><h2>Waiting for you<small>${list.length}</small></h2><ul class="todo">${list.map(([t, i, a, b]) => `<li><a href="#do-${t}${i ? '/' + h(encodeURIComponent(i)) : ''}"><strong>${h(a)}</strong><small>${h(b)}</small><span class="go">Open</span></a></li>`).join('')}</ul></section>` : ''}
+  ${Object.entries(groups).filter(([, l]) => l.length).map(([g, l]) => `<section class="sec"><h2>${h(g)}</h2><div class="grid">${l.map((t) => `<a class="btn two" href="#do-${t}">${h(FORMS[t].title)}</a>`).join('')}</div></section>`).join('')}`);
 }
 function queuePage(x) {
   paint(`<div class="narrow"><h1>${x.unsent.length ? `${records(x.unsent.length)} waiting to send` : 'All records are sent'}</h1>${x.unsent.length ? `<p>They are signed and kept on this phone. They are sent by themselves when there is a connection. Do not remove the app before then.</p><div class="acts"><button class="btn" data-send ${service.online() ? '' : 'disabled'}>${service.online() ? 'Send now' : 'No connection'}</button></div><ul class="queue">${x.unsent.map((q) => `<li><strong>${h(q.title)}</strong><small>${h(subject(x, q.record))}</small></li>`).join('')}</ul>` : '<div class="acts"><button class="btn two" data-send>Update my animals</button></div>'}</div>`);
@@ -156,7 +158,7 @@ function record(x, type, id) {
 }
 async function saved(form, d) {
   const code = form.code && d[form.code === 'tag' ? 'code' : form.code]; history.replaceState(null, '', '#saved');
-  paint(`<div class="narrow"><section class="result verified" role="status"><div><h1>Saved on this phone</h1><p class="what">${h(form.title)}</p></div></section><p>The record is signed. It ${service.online() ? 'is being sent now' : 'will be sent when there is a connection'}. The line at the top shows what is still waiting.</p>
+  paint(`<div class="narrow"><section class="result verified" role="status"><h1>Saved on this phone</h1><p>${h(form.title)}</p></section><p>The record is signed. It ${service.online() ? 'is being sent now' : 'will be sent when there is a connection'}. The line at the top shows what is still waiting.</p>
   ${code ? await labelFor(code) : ''}<div class="acts noprint"><a class="btn" href="#">Back to today</a>${code ? '<button class="btn two" data-print>Print the label</button>' : ''}</div></div>`);
   line(context()); scrollTo(0, 0); page.focus({ preventScroll: true });
 }
@@ -167,16 +169,15 @@ async function labelFor(code) {
     if (!window.qrcode) await load('lib/qrcode.js');
     const q = window.qrcode(0, 'M'); q.addData(`${SITE}#v-${code}`); q.make(); square = q.createSvgTag({ scalable: true, margin: 4 });
   } catch (e) { console.warn('The label could not be drawn', e); }
-  return `<div class="label"><span class="stamp">Sample label</span>${square}<div class="no">${h(show(code))}</div><p>${square ? 'Anyone can scan this to see the public record.' : 'This phone could not draw the square to scan. Write the code on the tag.'}</p></div>`;
+  return `<div class="label labelbox"><span class="stamp">Sample label</span>${square}<div class="no">${h(show(code))}</div><p>${square ? 'Anyone can scan this to see the public record.' : 'This phone could not draw the square to scan. Write the code on the tag.'}</p></div>`;
 }
 
 /* ---------- animals ---------- */
 const mark = (a) => a.unsent ? ' <span class="mark">Not sent yet</span>' : '';
 function animalsPage(x) {
   const rank = ['farm', 'transit', 'slaughtered', 'dead'], own = x.animals.some((a) => a.held_by_us), list = x.animals.filter((a) => !own || a.held_by_us).sort((a, b) => rank.indexOf(a.status) - rank.indexOf(b.status));
-  const state = (a) => a.missing ? 'Missing' : { farm: a.group ? `${a.head_left} head` : 'Alive', transit: 'On the road', slaughtered: 'Slaughtered', dead: 'Dead' }[a.status];
-  paint(`<h1>Animals</h1><form class="type" novalidate><label for="find">Open a code</label><div><input id="find" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24"><button class="btn">Open</button><button type="button" class="btn two" data-find>Scan</button></div><p class="err" role="alert"></p></form>
-  ${list.length ? `<ul class="packs">${list.map((a) => `<li><a href="#code-${h(a.code)}">${draw(x.name(a.species))}<span><strong>${h(x.name(a.species))}</strong>${h(show(a.code))}<br><small>${h([a.breed, state(a)].filter(Boolean).join(', '))}</small>${mark(a)}</span></a></li>`).join('')}</ul>` : '<p>No animal yet. Animals appear here when you register them or accept them.</p>'}`);
+  paint(`<div class="head"><div><h1>Animals</h1><p>${many(list.length, 'record', 'records')} on this phone.</p></div></div><form class="type" novalidate><label for="find">Open a code</label><div><input id="find" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24"><button class="btn">Open</button><button type="button" class="btn two" data-find>Scan</button></div><p class="err" role="alert"></p></form>
+  ${list.length ? `<ul class="packs">${list.map((a) => `<li><a href="#code-${h(a.code)}"><span class="no">${h(show(a.code))}</span><span>${h([x.name(a.species), a.breed, a.group && `${a.head_left} head`].filter(Boolean).join(', '))}${mark(a)}</span>${state(a)}</a></li>`).join('')}</ul>` : '<div class="none"><strong>No animal yet</strong><p>Animals appear here when you register them or accept them.</p></div>'}`);
   onSubmit(async () => { const c = codeIn($('find').value); if (!c) throw new Problem('That code has a typing mistake', $('find')); go('#code-' + c); });
 }
 async function codePage(x, code, live, quiet) {
@@ -185,12 +186,14 @@ async function codePage(x, code, live, quiet) {
   if (!a) return paint(`<h1>${looking ? 'Looking for this code' : 'Not on this phone'}</h1><p ${looking ? 'data-looking' : ''}>${h(show(code))}${looking ? '' : service.online() ? ' does not exist, or it belongs to another business.' : ' is not in the copy on this phone. Try again when there is a connection.'}</p><div class="acts"><a class="btn" href="#">Back to today</a><button class="btn two" data-public="${h(code)}">Open the public page</button></div>`);
   const act = (t, i = code) => allowed(x, t) ? `<a class="btn two" href="#do-${t}/${h(i)}">${h(FORMS[t].title)}</a>` : '', alive = a.status === 'farm' && a.head_left > 0, clear = a.clear_for_slaughter, first = a.history.find((e) => e.type === 'register' && e.event), label = await labelFor(code); if (!live()) return;
   const acts = alive && (a.held_by_us || x.role === 'vet') ? (a.missing ? ['found'] : ['weigh', 'feed', 'vaccinate', 'treat', ...(a.offered ? [] : ['offer']), 'depart', 'identify', 'retag', ...(a.group && a.head_left > 1 ? ['split'] : []), 'missing', 'died']).map((t) => act(t)).join('') + (first && a.held_by_us ? act('correct', first.event) : '') : '';
-  paint(`<h1>${h(x.name(a.species))} ${h(show(code))}</h1>${a.missing ? '<p class="box bad">Reported missing or stolen</p>' : ''}${a.offered && alive ? '<p class="box">Offered to another business. Nothing changes until they accept.</p>' : ''}
+  paint(`<div class="plate ${a.missing ? 'bad' : alive ? clear ? '' : 'warn' : 'off'}"><a class="back" href="#animals">Animals</a><h1><span class="id">${h(show(code))}</span></h1><p class="state">${state(a)}${a.group ? `<span>${a.head_left} of ${a.head} head</span>` : ''}${mark(a)}</p>
+  ${facts([['Species and breed', [x.name(a.species), a.breed].filter(Boolean).join(', ')], ['Sex', a.sex], ['Born', a.born ? `${day(a.born)}${a.born_estimated ? ' (estimate)' : ''}` : ''], ['Ear tag', a.visual], ['Official numbers', a.official.map((o) => `${o.value} (${o.issuer})`).join(', ')]], 'facts')}</div>
+  ${a.missing ? '<p class="box bad">Reported missing or stolen</p>' : ''}${a.offered && alive ? '<p class="box">Offered to another business. Nothing changes until they accept.</p>' : ''}
   ${alive ? `<p class="box ${clear ? 'good' : 'warn'}">${clear ? 'No medicine hold is known on this phone' : clear === null ? 'Medicine history is not on this phone yet. Connect to see it.' : 'Not clear for slaughter: medicine waiting period'}</p>` : ''}
-  <div class="cols"><div>${facts([['State', { farm: 'Alive', transit: 'On the road', slaughtered: 'Slaughtered', dead: 'Dead' }[a.status]], ['Animals left', a.group ? `${a.head_left} of ${a.head}` : ''], ['Breed', a.breed], ['Sex', a.sex], ['Born', a.born ? `${day(a.born)}${a.born_estimated ? ' (estimate)' : ''}` : ''], ['Ear tag', a.visual], ['Official numbers', a.official.map((o) => `${o.value} (${o.issuer})`).join(', ')]])}
-  ${a.treatments.length ? `<h2>Medicine</h2>${facts(a.treatments.map((t) => [day(t.at), `${t.medicine}, ${t.approved ? `clear on ${day(t.clear_at)}` : 'waiting for a vet'}`]))}` : ''}${a.vaccinations.length ? `<h2>Vaccines</h2>${facts(a.vaccinations.map((t) => [day(t.at), `${t.product}, ${t.lot}`]))}` : ''}</div>
-  <div><h2>History</h2>${a.partial ? '<p class="soft">Earlier history appears after the next connection.</p>' : ''}<ol class="trip">${a.history.map((e) => `<li><strong>${h(PAST[e.type] ?? e.type)}</strong><small>${h(day(e.at))}, ${h(ROLES[e.by] ?? e.by)}${e.warnings.length ? `. ${h(e.warnings.join('. '))}` : ''}</small>${mark(e)}</li>`).join('')}</ol></div></div>
-  ${acts ? `<h2>Record something</h2><div class="grid">${acts}</div>` : ''}${label}<div class="acts noprint"><button class="btn two" data-print>Print the label</button><button class="btn two" data-public="${h(code)}">Open the public page</button></div>`);
+  ${acts ? `<section class="sec noprint"><h2>Record something</h2><div class="grid">${acts}</div></section>` : ''}
+  ${a.treatments.length ? `<section class="sec"><h2>Medicine</h2>${facts(a.treatments.map((t) => [day(t.at), `${t.medicine}, ${t.approved ? `clear on ${day(t.clear_at)}` : 'waiting for a vet'}`]))}</section>` : ''}${a.vaccinations.length ? `<section class="sec"><h2>Vaccines</h2>${facts(a.vaccinations.map((t) => [day(t.at), `${t.product}, ${t.lot}`]))}</section>` : ''}
+  <section class="sec"><h2>Timeline<small>Newest first</small></h2>${a.partial ? '<p class="soft">Earlier history appears after the next connection.</p>' : ''}<ol class="time">${[...a.history].reverse().map((e) => `<li class="${e.warnings.length ? 'w' : ''}"><time datetime="${h(e.at)}">${h(day(e.at))}</time><i></i><div><strong>${h(PAST[e.type] ?? e.type)}</strong>${e.warnings.length ? `<small class="warned">${h(e.warnings.join('. '))}</small>` : ''}<small>${h(ROLES[e.by] ?? e.by)}</small>${mark(e)}</div></li>`).join('')}</ol></section>
+  <section class="sec"><h2>Label</h2>${label}</section><div class="acts noprint"><button class="btn two" data-print>Print the label</button><button class="btn two" data-public="${h(code)}">Open the public page</button></div>`);
 }
 
 /* ---------- moving about ---------- */
@@ -200,7 +203,7 @@ async function route(stay) {
   const mine = ++visit, live = () => mine === visit, at = decodeURIComponent(location.hash.slice(1)), [name, id] = at.split(/\/(.*)/s); if ($('scanner').open) $('scanner').close();
   try {
     const s = service.state(), x = context(), w = $('who'); line(x); w.hidden = !s.now; w.textContent = s.people.find((p) => p.user === s.now)?.username ?? ''; $('tabs').hidden = !x?.job;
-    $('tabs').firstElementChild.innerHTML = [['', 'Today'], ['animals', 'Animals'], ['queue', `To send${x?.unsent.length ? ` (${x.unsent.length})` : ''}`]].map(([k, l]) => `<a href="#${k}" ${at === k ? 'aria-current="page"' : ''}>${l}</a>`).join('');
+    $('tabs').innerHTML = [['', 'Today'], ['animals', 'Animals'], ['queue', `To send${x?.unsent.length ? ` (${x.unsent.length})` : ''}`]].map(([k, l]) => `<a href="#${k}" ${at === k ? 'aria-current="page"' : ''}>${l}</a>`).join('');
     if (stay !== true) { scrollTo(0, 0); page.focus({ preventScroll: true }); }
     if (name === 'people' && s.people.length) return peoplePage(x);
     if (!s.now) return signInPage('');

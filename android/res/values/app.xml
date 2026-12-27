@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="app">LivestockTrace</string>
-  <color name="band">#8c3518</color>
-  <color name="tag">#ffd02e</color>
+  <color name="band">#1d2321</color>
+  <color name="brand">#1c5a3c</color>
   <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
     <item name="android:colorPrimary">@color/band</item>
-    <item name="android:colorAccent">@color/band</item>
+    <item name="android:colorAccent">@color/brand</item>
     <item name="android:statusBarColor">@color/band</item>
+    <item name="android:navigationBarColor">@color/band</item>
     <item name="android:windowBackground">@color/band</item>
   </style>
 </resources>

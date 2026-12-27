@@ -1,8 +1,12 @@
-/* What the phone app adds to the web screens: the connection line, and larger targets for work outside. */
-html{scrollbar-gutter:auto}body{-webkit-tap-highlight-color:transparent;user-select:none}input,textarea,.no{user-select:text}
-#line{display:block;width:100%;border:0;font:600 17px/1.3 Barlow,system-ui,sans-serif;min-height:48px;padding:9px max(18px,4vw);text-align:start;background:var(--okbg);color:var(--ok)}
-#line.off{background:var(--warnbg);color:var(--warn)}#line.bad{background:var(--badbg);color:var(--bad)}
-.btn{min-height:56px}.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}.grid .btn{min-height:64px;text-align:center}
-main{padding-bottom:40px}.mark{display:inline-block;background:var(--warnbg);color:var(--warn);border-radius:6px;padding:1px 8px;font-size:15px;font-weight:600}
-.box .btn{margin-top:8px}.queue{list-style:none;padding:0;margin:14px 0}.queue li{padding:12px 0;border-bottom:1px solid var(--line)}.queue strong{display:block;font-weight:600}
-@media print{#line{display:none}}
+/* What the phone app adds to the website's design: the connection line, the bar at the bottom, and larger targets for work outside. */
+html{scrollbar-gutter:auto}body{display:flex;-webkit-tap-highlight-color:transparent;user-select:none;padding-bottom:0}input,textarea,.no,.id{user-select:text}
+#page{padding:18px 16px 32px;width:100%;max-width:720px;margin-inline:auto;flex:1 0 auto}
+#who{color:var(--onchar);border-color:#47514c;min-height:44px;padding:4px 12px;max-width:50vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#line{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);font:600 16px/1.3 'Source Sans 3',system-ui,sans-serif;min-height:48px;padding:9px 16px;text-align:start;background:var(--okbg);color:var(--ok)}
+#line:before{content:"";flex:none;width:9px;height:9px;border-radius:1px;background:currentColor}#line.off{background:var(--warnbg);color:var(--warn)}#line.bad{background:var(--badbg);color:var(--bad)}
+#tabs{position:sticky;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);background:var(--char)}#tabs a{font-weight:600;line-height:1.2;color:var(--onchar);text-decoration:none;text-align:center;border-top:3px solid transparent;padding:17px 4px 19px}#tabs [aria-current]{border-color:var(--tag);color:#fff}
+.btn{min-height:52px;font-size:17px}.btn.small{min-height:46px}.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px}.grid .btn{min-height:54px;font-weight:600;text-align:start}
+.todo a,.packs a{padding-block:13px}.mark{display:inline-block;background:var(--warnbg);color:var(--warn);border-radius:2px;padding:0 7px;font-size:14px;font-weight:600}.packs .mark{margin-inline-start:6px}
+.box .btn{margin-top:8px}.queue{list-style:none;padding:0;margin:14px 0;border-top:1px solid var(--line2)}.queue li{padding:10px 0;border-bottom:1px solid var(--line)}.queue strong,.queue small{display:block}.f input,.f select,.type input{min-height:52px!important;font-size:17px!important}.choice span{min-height:52px}.result h1{margin:0}.result p{color:var(--ink);margin:2px 0}
+@media print{#line,#tabs{display:none!important}}
+html{scroll-padding:60px 0 84px}.sec>.time,.sec>.label{margin-top:14px}

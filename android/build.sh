@@ -8,7 +8,7 @@ java_home=$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")
 rm -rf "$out"; mkdir -p "$out/assets/lib" "$out/gen" "$out/classes" "$out/dex"
 
 # The screens: this app's own files, plus what it shares with the website.
-cp "$here"/web/* "$out/assets/"; cp -r "$site/fonts" "$site/art.js" "$out/assets/"; cp "$site/work/forms.js" "$site/work/codes.js" "$out/assets/"; cp "$site"/lib/*.js "$out/assets/lib/"
+cp "$here"/web/* "$out/assets/"; mkdir "$out/assets/fonts"; cp "$site"/fonts/source-sans-3-* "$site/fonts/OFL.txt" "$out/assets/fonts/"; cp "$site/work/forms.js" "$site/work/codes.js" "$out/assets/"; cp "$site"/lib/*.js "$out/assets/lib/"
 sed "s#'\.\./lib/#'lib/#g" "$site/work/scan.js" > "$out/assets/scan.js"
 # Light colours only: easier to read in sunlight, and older phones do not know light-dark().
 for f in style.css work/work.css; do sed -E 's/light-dark\(([^,()]*),[^()]*\)/\1/g; s/color-scheme:light dark/color-scheme:light/' "$site/$f" > "$out/assets/$(basename $f)"; done
