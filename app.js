@@ -1,5 +1,4 @@
 // The public page: scan or type a pack's code and see its record.
-import { draw } from './art.js';
 import { bitcoinCheck, fromBase64, recordsMatch } from './verify.js';
 import { LANGUAGES, translate } from './words.js';
 
@@ -39,12 +38,13 @@ const appCodeIn = (text) => { const c = clean(/#d-([0-9a-z-]+)$/i.exec(text)?.[1
 const codeIn = (text) => { const c = clean(/#v-([0-9a-z-]+)$/i.exec(text)?.[1] ?? text); return valid(c) ? c : null; };
 
 /* ---------- pages ---------- */
+const HOLDS = [['Origin', 'The farm region and country the animals came from, and the batch the pack was cut from.'], ['Health and inspection', 'Vaccines, medicine waiting periods, the check before slaughter and the meat inspection.'], ['Halal reference', 'The certificate number and the body that issued it, so that you can confirm it with them.'], ['Packing and distribution', 'Where and when it was packed, how cold it was kept on the road and when the shop received it.'], ['Record integrity', 'A seal over the records that your own phone checks against Bitcoin.']];
 function home() {
-  $('page').innerHTML = `<section class="hero"><div class="wrap"><div class="txt"><h1>${t('See where your meat comes from')}</h1><p>${t('Scan the code on a pack to follow it from the farm to the shop.')}</p><button class="btn tag" data-scan>${t('Scan a pack')}</button></div><div class="big">${draw('Cattle')}</div></div></section>
-  <div class="wrap"><form class="type" id="type" novalidate><label for="code">${t('Or type the code')}</label><div><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" dir="ltr" aria-describedby="hint codeerr"><button class="btn">${t('Show the record')}</button></div><small id="hint">${t('The code has 11 letters and digits.')}</small><p class="err" id="codeerr" role="alert"></p></form>
-  <h2>${t('No pack in your hand? Try one of these')}</h2><ul class="packs">${SAMPLES.map((s) => `<li><a href="#v-${s.code}">${draw(s.species)}<span><strong>${t(s.product)}</strong>${h(country(s.from))} ${lang === 'ar' ? '←' : '→'} ${h(country(s.to))}<br><small dir="ltr">${show(s.code)}</small></span></a></li>`).join('')}</ul>
-  <div class="acts"><a class="btn two" href="#labels">${t('Print labels to scan')}</a></div>
-  <h2>${t('See how the records are made')}</h2><p>${t('Follow invented animals yourself, from the farm to the supermarket. What you add stays in your browser.')}</p><div class="acts"><a class="btn two" href="app/">${t('Open the walk-through')}</a></div></div>`;
+  $('page').innerHTML = `<div class="lookup"><div class="wrap"><section><h1>${t('See where your meat comes from')}</h1><p>${t('Scan the code on a pack to follow it from the farm to the shop.')}</p><button class="btn tag" data-scan>${t('Scan a pack')}</button>
+  <form class="type" id="type" novalidate><label for="code">${t('Or type the code')}</label><div><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" dir="ltr" aria-describedby="hint codeerr"><button class="btn two">${t('Show the record')}</button></div><small id="hint">${t('The code has 11 letters and digits.')}</small><p class="err" id="codeerr" role="alert"></p></form></section>
+  <section><h2>${t('No pack in your hand? Try one of these')}</h2><ul class="packs">${SAMPLES.map((s) => `<li><a href="#v-${s.code}"><strong>${t(s.product)}</strong><span>${h(country(s.from))} ${lang === 'ar' ? '←' : '→'} ${h(country(s.to))}</span><span class="no" dir="ltr">${show(s.code)}</span></a></li>`).join('')}</ul><p><a href="#labels">${t('Print labels to scan')}</a></p></section></div></div>
+  <div class="wrap"><section class="part"><h2>${t('What a passport shows')}</h2><dl class="holds">${HOLDS.map(([k, x]) => `<div><dt>${t(k)}</dt><dd>${t(x)}</dd></div>`).join('')}</dl></section>
+  <section class="part"><h2>${t('See how the records are made')}</h2><div><p>${t('Follow invented animals yourself, from the farm to the supermarket. What you add stays in your browser.')}</p><a class="btn two" href="app/">${t('Open the walk-through')}</a></div></section></div>`;
 }
 
 async function labels(current) {
@@ -56,7 +56,7 @@ async function labels(current) {
   <div class="labels">${SAMPLES.map((s) => `<div class="label"><span class="stamp">${t('Sample label')}</span><strong>${t(s.product)}</strong>${square(`${base}#v-${s.code}`)}<div class="no" dir="ltr">${show(s.code)}</div></div>`).join('')}</div></div>`;
 }
 
-const message = (title, text, retry) => { $('page').innerHTML = `<div class="wrap"><section class="result plain"><div><h1>${t(title)}</h1><p>${t(text)}</p></div></section><div class="acts">${retry ? `<button class="btn" data-again>${t('Try again')}</button>` : ''}<button class="btn ${retry ? 'two' : ''}" data-scan>${t('Scan another pack')}</button></div></div>`; };
+const message = (title, text, retry) => { $('page').innerHTML = `<div class="wrap"><section class="result plain"><h1>${t(title)}</h1><p>${t(text)}</p></section><div class="acts">${retry ? `<button class="btn" data-again>${t('Try again')}</button>` : ''}<button class="btn ${retry ? 'two' : ''}" data-scan>${t('Scan another pack')}</button></div></div>`; };
 
 const ask = async (path) => { const r = await fetch(API + path, { signal: AbortSignal.timeout(20000) }); return { status: r.status, body: await r.json() }; };
 
@@ -92,25 +92,33 @@ function paint(v, c) {
   if (c.state === 'unknown') limits.push('Your phone could not check the seal this time');
   if (c.state === 'unsealed') limits.push('The newest records are not sealed yet');
   const result = bad.length ? 'warning' : limits.length ? 'partly_verified' : v.result;
-  const animal = v.kind === 'animal', facts = [];
-  const fact = (name, value) => value && facts.push(`<div><dt>${t(name)}</dt><dd>${value}</dd></div>`);
+  const animal = v.kind === 'animal', d = v.detail ?? {}, on = (x) => x && h(day(x));
+  const list = (rows) => `<dl>${rows.filter((r) => r[1]).map(([name, value]) => `<div><dt>${t(name)}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+  const part = (title, body) => `<section class="part"><h2>${t(title)}</h2><div>${body}</div></section>`;
+  const status = (k, word) => `<span class="st ${k}">${t(word)}</span>`;
+
+  const slaughter = v.slaughter ?? [], parts = [];
   if (animal) {
-    fact('Breed', h(v.breed)); fact('Sex', v.sex && t(v.sex)); fact('Born about', v.born_about && h(day(v.born_about, { month: 'long', year: 'numeric' }))); fact('Comes from', h(place(v.origin)));
-    if (v.group) fact('Animals left', h(v.head)); fact('Times it changed hands', h(v.handovers)); fact('Vaccines', v.vaccinations.length ? v.vaccinations.map((x) => `${h(x.product)}, ${h(day(x.date))}`).join('<br>') : t('None recorded'));
+    parts.push(part('Identity', list([['Breed', h(v.breed)], ['Sex', v.sex && t(v.sex)], ['Born about', v.born_about && h(day(v.born_about, { month: 'long', year: 'numeric' }))], ['Comes from', h(place(v.origin))], ['Registered on', on(d.registered_on)], ['Animals left', v.group && h(v.head)], ['Times it changed hands', h(v.handovers)]])));
+    parts.push(part('Health and inspection', list([['Vaccines', v.vaccinations.length ? v.vaccinations.map((x) => `${h(x.product)}, ${on(x.date)}`).join('<br>') : t('None recorded')], ['Medicine treatments', d.treatments != null && h(d.treatments)], ['Laboratory tests', d.lab_tests != null && h(d.lab_tests)], ['Health check before slaughter', d.inspection && `${status(d.inspection.fit ? 'ok' : 'bad', d.inspection.fit ? 'Fit' : 'Not fit')}, ${on(d.inspection.date)}`]])));
   } else {
-    fact('Comes from', (v.origins ?? []).map((x) => h(place(x))).join('<br>')); fact(v.traced === 'group' ? 'Flocks or herds in this pack’s batch' : 'Animals in this pack’s batch', h(v.animals));
-    fact('Slaughtered', (v.slaughter ?? []).map((x) => `${h(day(x.date))}<br>${h(place({ name: x.place, country: x.country }))}`).join('<br>'));
-    fact('Sold at', h(place(v.shop))); fact('Use by', v.use_by && h(day(v.use_by)));
+    const origins = (v.origins ?? []).map((x) => h(place(x))).join('<br>'), g = d.health;
+    const stops = [['Farm', origins, ''], ['Slaughter and packing', slaughter.map((x) => h(place({ name: x.place, country: x.country }))).join('<br>'), slaughter.map((x) => on(x.date)).join(', ')], ['Shop', h(place(v.shop)), on(d.shelved_on)]].filter((x) => x[1]);
+    parts.push(part('Where it has been', `<ol class="route">${stops.map(([k, where, when]) => `<li><small>${t(k)}</small><strong>${where}</strong>${when ? `<span>${when}</span>` : ''}</li>`).join('')}</ol>`));
+    parts.push(part('Origin and animals', list([['Comes from', origins], [v.traced === 'group' ? 'Flocks or herds in this pack’s batch' : 'Animals in this pack’s batch', h(v.animals)], ['Animals vaccinated', g && t('{n} of {d}', { n: g.vaccinated, d: g.animals })], ['Animals given medicine', g && t('{n} of {d}', { n: g.treated, d: g.animals })]])));
+    parts.push(part('Health and inspection', list([['Health check before slaughter', on(g?.checked_on)], ['Slaughtered on', slaughter.map((x) => on(x.date)).join('<br>')], ['Slaughtered at', slaughter.map((x) => h(place({ name: x.place, country: x.country }))).join('<br>')], ['Meat inspected', on(g?.inspected_on)], ['Carcasses that passed inspection', g?.carcasses && t('{n} of {d}', { n: g.passed, d: g.carcasses })]])));
+    const steps = (v.halal?.trail ?? []).map((x) => `<li>${icon(x.ok === true ? 'y' : x.ok === false ? 'n' : 'w')}<span>${t(x.check)}${x.ok === true ? '' : `<small>${t(x.ok === false ? 'Failed' : 'Not recorded yet')}</small>`}</span></li>`).join('');
+    parts.push(part('Halal reference', v.halal?.certifier
+      ? `<div class="ref">${list([['Certificate number', `<bdi>${h(v.halal.certificate)}</bdi>`], ['Issued by', h(v.halal.certifier)], ['Recorded on', on(d.certificate_recorded_on)], ['Valid until', on(v.halal.valid_until)], ['Status of the reference', v.halal.live ? status('seal', 'In date, to be confirmed with the issuer') : new Date(v.halal.valid_until) < new Date() ? status('bad', 'Out of date') : status('bad', 'Stopped by the certifier')]])}<p>${t('LivestockTrace records this reference. It does not certify halal. Confirm the number with the body named here.')}</p></div><h3>${t('Steps recorded for this product')}</h3><ol class="checks two">${steps}</ol>`
+      : `<p>${t('No halal certificate is recorded for this product.')}</p>`));
+    const sent = (d.deliveries ?? []).map((x) => `<tr><td data-t="${t('Delivered to')}">${h(place(x.to))}</td><td data-t="${t('Sent')}">${on(x.sent_on)}</td><td data-t="${t('Received')}">${x.ok === false ? status('bad', 'Refused') : x.received_on ? on(x.received_on) : status('warn', 'On the road')}</td><td data-t="${t('Temperature on arrival')}"><span>${x.temp_c == null ? '' : `<span class="st ${x.temp_c <= x.limit_c ? 'ok' : 'bad'}"><bdi dir="ltr">${h(x.temp_c.toLocaleString(locale()))} °C</bdi></span> `}<small>${t('limit {n} °C', { n: x.limit_c.toLocaleString(locale()) })}</small></span></td></tr>`).join('');
+    parts.push(part('Packing and distribution', list([['Batch', d.batch && `<span class="no" dir="ltr">${show(d.batch)}</span>`], ['Packed on', on(d.packed_on)], ['Packed at', d.facility && h(place(d.facility))], ['Sold at', h(place(v.shop))], ['On the shelf since', on(d.shelved_on)], ['Use by', on(v.use_by)], ['Export documents', d.export && t('{n} recorded for {d}', { n: d.export.documents, d: country(d.export.to_country) })]])
+      + (!v.detail ? '' : sent ? `<table class="legs"><thead><tr><th>${t('Delivered to')}</th><th>${t('Sent')}</th><th>${t('Received')}</th><th>${t('Temperature on arrival')}</th></tr></thead><tbody>${sent}</tbody></table>` : `<p class="soft">${t('No delivery is recorded yet.')}</p>`)));
   }
-  fact('Code', `<span dir="ltr">${show(v.code)}</span>`);
 
-  const halal = animal ? '' : `<h2>${t('Halal trail')}</h2>` + (v.halal?.certifier
-    ? `<ol class="checks">${v.halal.trail.map((x) => `<li>${icon(x.ok === true ? 'y' : x.ok === false ? 'n' : 'w')}<span>${t(x.check)}${x.ok === true ? '' : `<small>${t(x.ok === false ? 'Failed' : 'Not recorded yet')}</small>`}</span></li>`).join('')}</ol><p class="soft">${t('Certificate')} <bdi>${h(v.halal.certificate)}</bdi>, ${h(v.halal.certifier)}, ${t('valid until')} ${h(day(v.halal.valid_until))}</p>`
-    : `<p>${t('No halal certificate is recorded for this product.')}</p>`);
-
-  const trip = []; for (const r of c.proof?.records ?? []) { if (r.type === 'offer') continue; const d = r.at.slice(0, 10), last = trip.find((x) => x.type === r.type && x.d === d); if (last) last.n++; else trip.push({ type: r.type, d, at: r.at, n: 1 }); }
+  const trip = []; for (const r of c.proof?.records ?? []) { if (r.type === 'offer') continue; const at = r.at.slice(0, 10), last = trip.find((x) => x.type === r.type && x.d === at); if (last) last.n++; else trip.push({ type: r.type, d: at, at: r.at, n: 1 }); }
   trip.sort((a, b) => (a.at < b.at ? -1 : 1));
-  const journey = trip.length ? `<h2>${t('The journey')}</h2><ol class="trip">${trip.map((x) => `<li><strong>${t(STEPS[x.type] ?? 'Other record')}${x.n > 1 ? ` (${x.n})` : ''}</strong><small>${h(day(x.at))}</small></li>`).join('')}</ol>` : '';
+  if (trip.length) parts.push(part('The journey', `<ol class="trip">${trip.map((x) => `<li><small>${on(x.at)}</small><strong>${t(STEPS[x.type] ?? 'Other record')}${x.n > 1 ? ` (${x.n})` : ''}</strong></li>`).join('')}</ol>`));
 
   const line = (k, title, more = '') => `<li>${icon(k)}<span>${title}${more ? `<small>${more}</small>` : ''}</span></li>`, seals = [];
   if (c.state === 'match') seals.push(line('y', t('{n} records match their seal', { n: c.proof.records.length })));
@@ -127,12 +135,13 @@ function paint(v, c) {
   const ots = c.proof?.bitcoin?.find((b) => b.state === 'confirmed') ?? c.proof?.bitcoin?.[0];
   proofFile = ots ? { name: c.proof.seal + '.ots', data: ots.ots } : null;
 
-  $('page').innerHTML = `<div class="wrap"><section class="result ${result}"><div><h1>${t({ verified: 'Verified', partly_verified: 'Partly verified', warning: 'Warning' }[result])}</h1><p class="what">${t(v.product ?? v.species)}</p></div><span class="stamp">${t('Sample data')}</span>
+  $('page').innerHTML = `<article class="wrap pass"><div class="head"><p class="soft">${t(animal ? 'Animal passport' : 'Product passport')}</p><h1>${t(v.product ?? v.species)}</h1><span class="no" dir="ltr">${show(v.code)}</span><span class="stamp">${t('Sample data')}</span></div>
+  <section class="result ${result}"><h2>${t({ verified: 'Verified', partly_verified: 'Partly verified', warning: 'Warning' }[result])}</h2>
   <ul>${[...bad.map((x) => ['n', x]), ...limits.map((x) => ['w', x]), ...(bad.length ? [] : v.confirmed.map((x) => ['y', x]))].map(([k, x]) => `<li>${icon(k)}<span>${t(x)}</span></li>`).join('')}</ul></section>
-  <div class="cols"><div><h2>${t('What we know')}</h2><dl>${facts.join('')}</dl>${halal}</div><div>${journey}</div></div>
-  <h2>${t('Blockchain check, done on your phone')}</h2><ul class="checks">${seals.join('')}</ul>${c.proof?.seal ? `<p><code dir="ltr">${h(c.proof.seal)}</code></p>` : ''}
-  <p class="soft">${t('A seal shows that records were not changed after they were written. It cannot show that they were true to begin with.')}</p><p class="soft">${t(v.note)}</p>
-  <div class="acts"><button class="btn" data-scan>${t('Scan another pack')}</button>${proofFile ? `<button class="btn two" data-proof>${t('Download the proof file')}</button>` : ''}</div></div>`;
+  ${parts.join('')}
+  ${part('Record integrity', `<h3>${t('Blockchain check, done on your phone')}</h3><ul class="checks">${seals.join('')}</ul>${c.proof?.seal ? `<p><code dir="ltr">${h(c.proof.seal)}</code></p>` : ''}<p class="soft">${t('A seal shows that records were not changed after they were written. It cannot show that they were true to begin with.')}</p>${proofFile ? `<button class="btn two small" data-proof>${t('Download the proof file')}</button>` : ''}`)}
+  <p class="soft">${t(v.note)}</p>
+  <div class="acts"><button class="btn" data-scan>${t('Scan another pack')}</button></div></article>`;
 }
 
 /* ---------- scanning ---------- */
@@ -175,7 +184,7 @@ let visit = 0, moved = false;
 function route() {
   const mine = ++visit, current = () => mine === visit, code = /^#v-(.+)$/i.exec(location.hash)?.[1];
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-  $('demo').innerHTML = t('Demonstration only. Every animal, farm, shop and certificate here is invented.'); $('lang').setAttribute('aria-label', translate('Language', lang));
+  $('demo').innerHTML = t('Demonstration only. Every animal, farm, shop and certificate here is invented.'); $('signin').innerHTML = t('Sign in'); $('lang').setAttribute('aria-label', translate('Language', lang));
   $('foot').innerHTML = `<p><a href="work/">${t('Sign in to record work')}</a></p><p>${t('Pictures stay on your phone. We count each look-up by code, time and country.')}</p>${lang === 'en' ? '' : `<p>${t('This translation was made by computer and has not been checked by a native speaker.')}</p>`}`;
   $('aim').innerHTML = t('Point the camera at the QR code'); $('photolabel').innerHTML = t('Use a photo instead'); $('stop').innerHTML = t('Close');
   if (code) { const c = codeIn(code); if (c) record(c, current); else message('No record found', 'That code has a typing mistake. Check it against the pack.'); }
