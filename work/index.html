@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LivestockTrace: record work (demonstration)</title>
+<meta name="description" content="Demonstration with invented data. Sign in to record work on the farm, at the slaughterhouse and in the shop.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#8c3518">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src https://clulubtmmxaawjqdgief.supabase.co; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="work.css">
+</head>
+<body>
+<div class="demo noprint">Demonstration only. Use invented names, animals and numbers.</div>
+<header><div class="wrap"><a class="name" href="#">LivestockTrace Africa</a><button id="who" hidden></button></div></header>
+<nav id="tabs" class="noprint" aria-label="Main" hidden><div class="wrap"></div></nav>
+<main id="page" tabindex="-1"><noscript><p class="wrap">This page needs JavaScript.</p></noscript></main>
+<footer class="noprint"><div class="wrap"><p>Each record is signed on this device and can only be added to, never quietly changed. <a href="../">Check a pack</a></p></div></footer>
+<dialog id="people" aria-label="Who is working"></dialog>
+<dialog id="scanner" aria-labelledby="aim">
+<p id="aim">Point the camera at the QR code</p>
+<div class="view"><video id="video" playsinline muted></video></div>
+<p id="scanmsg" role="alert"></p>
+<div class="acts"><label class="btn two"><span>Use a photo instead</span><input id="photo" type="file" accept="image/*"></label><button class="btn two" id="stop" type="button">Close</button></div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
