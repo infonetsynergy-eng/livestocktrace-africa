@@ -1,0 +1,14 @@
+/* What the reports add to ../../style.css and ../work.css */
+.wrap{max-width:1240px}.home{color:#fff;font-weight:600;padding:10px 0;white-space:nowrap}
+#ask{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin-top:22px}#ask .f{margin:0;flex:0 1 230px}#ask .f.day{flex-basis:170px}#ask p{flex-basis:100%;margin:0}
+#report h1{margin-top:28px}.who{font-size:19px;margin:6px 0 0}.who strong{font-weight:600}
+.sums{display:flex;flex-wrap:wrap;gap:4px 34px;margin:20px 0}.sums div{display:block;padding:0;border:0}.sums dt{font-size:15px}.sums dd{font:700 30px/1.15 Semi,sans-serif}.sums .look dd{color:var(--bad)}
+table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}caption{text-align:start;font:700 22px/1.2 Semi,sans-serif;padding:14px 0 8px}
+th{text-align:start;font-weight:600;color:var(--soft);font-size:15px;vertical-align:bottom}th,td{padding:9px 14px 9px 0;border-bottom:1px solid var(--line)}td{vertical-align:top;overflow-wrap:break-word}.n{text-align:end}.c{white-space:nowrap}td.look{color:var(--bad);font-weight:600}td.wait{color:var(--warn)}
+.brand{display:none}.small{width:auto;min-width:min(100%,420px)}.end{margin-top:26px}
+@media screen and (max-width:1000px){
+.list thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.list,.list tbody,.list caption{display:block}.list tr{display:block;border-bottom:1px solid var(--line);padding:10px 0}
+.list td{overflow-wrap:anywhere;display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:12px;border:0;padding:3px 0;text-align:start}.list td:empty{display:none}.list td:before{content:attr(data-h);color:var(--soft);font-weight:400}.list td:first-child{font-weight:600}
+#ask .f{flex:1 1 100%}#ask .f.day{flex:1 1 140px}}
+@page{size:A4 landscape;margin:13mm}
+@media print{.brand{display:block;font:700 12pt/1.2 Semi,sans-serif;color:#8c3518;margin:0 0 6pt}:root{color-scheme:light}body{font-size:11pt;min-height:0;display:block}.wrap{max-width:none;padding:0}#report h1{font-size:24pt;margin:0}.sums dd{font-size:18pt}table{font-size:9.5pt}th,td{padding:4pt 9pt 4pt 0}th{font-size:9pt}thead{display:table-header-group}tr{break-inside:avoid}.who{font-size:12pt}.end p{font-size:9pt}}
