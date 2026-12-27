@@ -1,0 +1,8 @@
+/* What the phone app adds to the web screens: the connection line, and larger targets for work outside. */
+html{scrollbar-gutter:auto}body{-webkit-tap-highlight-color:transparent;user-select:none}input,textarea,.no{user-select:text}
+#line{display:block;width:100%;border:0;font:600 17px/1.3 Barlow,system-ui,sans-serif;min-height:48px;padding:9px max(18px,4vw);text-align:start;background:var(--okbg);color:var(--ok)}
+#line.off{background:var(--warnbg);color:var(--warn)}#line.bad{background:var(--badbg);color:var(--bad)}
+.btn{min-height:56px}.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}.grid .btn{min-height:64px;text-align:center}
+main{padding-bottom:40px}.mark{display:inline-block;background:var(--warnbg);color:var(--warn);border-radius:6px;padding:1px 8px;font-size:15px;font-weight:600}
+.box .btn{margin-top:8px}.queue{list-style:none;padding:0;margin:14px 0}.queue li{padding:12px 0;border-bottom:1px solid var(--line)}.queue strong{display:block;font-weight:600}
+@media print{#line{display:none}}

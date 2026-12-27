@@ -1,0 +1,2 @@
+package android.content;
+public class ContentValues { public final java.util.LinkedHashMap<String, Object> all = new java.util.LinkedHashMap<>(); public void put(String k, String v) { all.put(k, v); } public void put(String k, Integer v) { all.put(k, v); } public void put(String k, Long v) { all.put(k, v); } public void put(String k, byte[] v) { all.put(k, v); } public void putNull(String k) { all.put(k, null); } }
