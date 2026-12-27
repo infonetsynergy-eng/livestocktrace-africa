@@ -34,6 +34,8 @@ const clean = (s) => String(s).toUpperCase().replace(/[^0-9A-Z]/g, '');
 const valid = (c) => c.length === 11 && [...c].every((x) => ALPHABET.includes(x)) && ALPHABET[[...c.slice(0, 10)].reduce((a, x, i) => a + (i + 2) * ALPHABET.indexOf(x), 0) % 31] === c[10];
 const show = (c) => `${c.slice(0, 4)}-${c.slice(4, 8)}-${c.slice(8)}`;
 /** Only ever takes a code out of a QR. The page never opens an address that a QR code holds. */
+/** The walk-through in app/ has its own invented packs, marked #d-CODE. They are not in the service, so they open there. */
+const appCodeIn = (text) => { const c = clean(/#d-([0-9a-z-]+)$/i.exec(text)?.[1] ?? ''); return valid(c) ? c : null; };
 const codeIn = (text) => { const c = clean(/#v-([0-9a-z-]+)$/i.exec(text)?.[1] ?? text); return valid(c) ? c : null; };
 
 /* ---------- pages ---------- */
@@ -41,7 +43,8 @@ function home() {
   $('page').innerHTML = `<section class="hero"><div class="wrap"><div class="txt"><h1>${t('See where your meat comes from')}</h1><p>${t('Scan the code on a pack to follow it from the farm to the shop.')}</p><button class="btn tag" data-scan>${t('Scan a pack')}</button></div><div class="big">${draw('Cattle')}</div></div></section>
   <div class="wrap"><form class="type" id="type" novalidate><label for="code">${t('Or type the code')}</label><div><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" dir="ltr" aria-describedby="hint codeerr"><button class="btn">${t('Show the record')}</button></div><small id="hint">${t('The code has 11 letters and digits.')}</small><p class="err" id="codeerr" role="alert"></p></form>
   <h2>${t('No pack in your hand? Try one of these')}</h2><ul class="packs">${SAMPLES.map((s) => `<li><a href="#v-${s.code}">${draw(s.species)}<span><strong>${t(s.product)}</strong>${h(country(s.from))} ${lang === 'ar' ? '←' : '→'} ${h(country(s.to))}<br><small dir="ltr">${show(s.code)}</small></span></a></li>`).join('')}</ul>
-  <div class="acts"><a class="btn two" href="#labels">${t('Print labels to scan')}</a></div></div>`;
+  <div class="acts"><a class="btn two" href="#labels">${t('Print labels to scan')}</a></div>
+  <h2>${t('See how the records are made')}</h2><p>${t('Follow invented animals yourself, from the farm to the supermarket. What you add stays in your browser.')}</p><div class="acts"><a class="btn two" href="app/">${t('Open the walk-through')}</a></div></div>`;
 }
 
 async function labels(current) {
@@ -140,6 +143,8 @@ function read(source, w, height, max) {
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(source, 0, 0, c.width, c.height); const i = x.getImageData(0, 0, c.width, c.height); return window.jsQR(i.data, i.width, i.height)?.data ?? null;
 }
 function stopCamera() { scanning++; stream?.getTracks().forEach((x) => x.stop()); stream = null; $('video').srcObject = null; }
+/** Opens the pack that a QR code names. False if the QR code is not ours. */
+function follow(text) { const inApp = appCodeIn(text), code = inApp ? null : codeIn(text); if (inApp) location.href = 'app/#d-' + inApp; else if (code) open(code); return !!(inApp || code); }
 function open(code) { $('scanner').close(); if (location.hash === '#v-' + code) route(); else location.hash = 'v-' + code; }
 async function scan() {
   stopCamera(); const mine = scanning, box = $('scanner'), video = $('video'); $('scanmsg').textContent = ''; box.classList.remove('off'); if (!box.open) box.showModal();
@@ -151,7 +156,7 @@ async function scan() {
   const look = () => {
     if (mine !== scanning) return;
     const text = video.videoWidth ? read(video, video.videoWidth, video.videoHeight, 640) : null;
-    if (text) { const code = codeIn(text); if (code) return open(code); $('scanmsg').innerHTML = t('That QR code is not from LivestockTrace.'); }
+    if (text) { if (follow(text)) return stopCamera(); $('scanmsg').innerHTML = t('That QR code is not from LivestockTrace.'); }
     setTimeout(look, 150);
   };
   look();
@@ -160,7 +165,7 @@ async function photo(file) {
   try {
     if (!window.jsQR) await load('lib/jsQR.js');
     const b = await createImageBitmap(file); let text = null; for (const max of [900, 1600, 500]) if ((text = read(b, b.width, b.height, max))) break;
-    const code = text && codeIn(text); if (code) return open(code);
+    if (text && follow(text)) return;
     $('scanmsg').innerHTML = t(text ? 'That QR code is not from LivestockTrace.' : 'No QR code found in that photo. Move closer and keep it sharp.');
   } catch { $('scanmsg').innerHTML = t('No QR code found in that photo. Move closer and keep it sharp.'); }
 }
