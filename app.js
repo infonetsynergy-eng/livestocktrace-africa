@@ -176,7 +176,7 @@ function route() {
   const mine = ++visit, current = () => mine === visit, code = /^#v-(.+)$/i.exec(location.hash)?.[1];
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   $('demo').innerHTML = t('Demonstration only. Every animal, farm, shop and certificate here is invented.'); $('lang').setAttribute('aria-label', translate('Language', lang));
-  $('foot').innerHTML = `<p>${t('Pictures stay on your phone. We count each look-up by code, time and country.')}</p>${lang === 'en' ? '' : `<p>${t('This translation was made by computer and has not been checked by a native speaker.')}</p>`}`;
+  $('foot').innerHTML = `<p><a href="work/">${t('Sign in to record work')}</a></p><p>${t('Pictures stay on your phone. We count each look-up by code, time and country.')}</p>${lang === 'en' ? '' : `<p>${t('This translation was made by computer and has not been checked by a native speaker.')}</p>`}`;
   $('aim').innerHTML = t('Point the camera at the QR code'); $('photolabel').innerHTML = t('Use a photo instead'); $('stop').innerHTML = t('Close');
   if (code) { const c = codeIn(code); if (c) record(c, current); else message('No record found', 'That code has a typing mistake. Check it against the pack.'); }
   else if (location.hash === '#labels') labels(current); else home();

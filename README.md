@@ -10,6 +10,7 @@ This repository is public. Never put a secret key, a password or real personal d
 - `words.js`: all sentences in English, Arabic, French, Spanish and Hausa. The translations are machine-made and need checking by native speakers.
 - `art.js`: animal drawings. `fonts/`: Barlow (SIL Open Font License, `fonts/OFL.txt`).
 - `app/`: the farm-to-supermarket walk-through, with its own invented records kept in the visitor's browser. Its files are generated; see `app/README.md`. It uses `lib/`, `fonts/` and `icon.svg`.
+- `work/`: sign-in and record screens for people who work with the animals and the meat; see `work/README.md`. It uses `style.css`, `art.js`, `fonts/` and `lib/`.
 - `lib/`: jsQR 1.4.0 (Apache 2.0) reads QR codes; qrcode-generator 1.4.4 (MIT) makes them.
 
 ## Run it on a computer
