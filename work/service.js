@@ -1,5 +1,7 @@
 // Talks to the service: who is signed in on this device, the device's signing key, and records waiting to be sent.
 const API = 'https://clulubtmmxaawjqdgief.supabase.co/functions/v1/api';
+// The lists behind the screens come from a second service that can only read.
+const SCREENS = 'https://clulubtmmxaawjqdgief.supabase.co/functions/v1/screens/v1';
 export class Refused extends Error { constructor(message, status) { super(message); this.status = status; } }
 export class Offline extends Error { constructor() { super('The service could not be reached. Check your connection and try again.'); } }
 
@@ -9,7 +11,7 @@ const write = (name, value) => localStorage.setItem('work.' + name, JSON.stringi
 async function ask(method, path, body, token) {
   let r, j;
   try {
-    r = await fetch(API + path, { method, headers: { ...(token && { authorization: 'Bearer ' + token }), ...(body && { 'content-type': body instanceof Blob ? body.type : 'application/json' }) }, body: body instanceof Blob ? body : body && JSON.stringify(body), signal: AbortSignal.timeout(body instanceof Blob ? 90000 : 25000) });
+    r = await fetch(path.startsWith('/v1/screens/') ? SCREENS + path.slice(11) : API + path, { method, headers: { ...(token && { authorization: 'Bearer ' + token }), ...(body && { 'content-type': body instanceof Blob ? body.type : 'application/json' }) }, body: body instanceof Blob ? body : body && JSON.stringify(body), signal: AbortSignal.timeout(body instanceof Blob ? 90000 : 25000) });
     j = r.headers.get('content-type')?.includes('json') ? await r.json() : await r.blob();
   } catch { throw new Offline(); }
   if (r.status >= 500) throw new Offline();

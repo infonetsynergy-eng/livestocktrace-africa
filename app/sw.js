@@ -8,12 +8,8 @@ const FILES = [
  "../lib/qrcode.js",
  "../lib/jsQR.js",
  "../icon.svg",
- "../fonts/barlow-latin-400-normal.woff2",
- "../fonts/barlow-latin-600-normal.woff2",
- "../fonts/barlow-latin-ext-400-normal.woff2",
- "../fonts/barlow-latin-ext-600-normal.woff2",
- "../fonts/barlow-semi-condensed-latin-700-normal.woff2",
- "../fonts/barlow-semi-condensed-latin-ext-700-normal.woff2"
+ "../fonts/source-sans-3-latin-ext-wght-normal.woff2",
+ "../fonts/source-sans-3-latin-wght-normal.woff2"
 ];
 self.addEventListener('install', (e) => e.waitUntil(caches.open('app').then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));

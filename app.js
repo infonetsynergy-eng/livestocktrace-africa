@@ -2,7 +2,7 @@
 import { bitcoinCheck, fromBase64, recordsMatch } from './verify.js';
 import { LANGUAGES, translate } from './words.js';
 
-const API = 'https://clulubtmmxaawjqdgief.supabase.co/functions/v1/api';
+const API = 'https://clulubtmmxaawjqdgief.supabase.co/functions/v1/api', DETAIL = 'https://clulubtmmxaawjqdgief.supabase.co/functions/v1/screens/p/';
 const BITCOIN_SITES = ['https://blockstream.info', 'https://mempool.space'];
 // The invented packs that were loaded into the service. Change these if the sample data is loaded again.
 const SAMPLES = [
@@ -74,11 +74,12 @@ async function record(code, current) {
   $('page').innerHTML = `<div class="wrap"><section class="result plain" role="status"><div><h1>${t('Looking up the record')}</h1><p>${t('Checking the seal on your phone')}</p></div></section></div>`;
   let view, checked;
   try {
+    const more = fetch(DETAIL + code, { signal: AbortSignal.timeout(15000) }).then((x) => (x.ok ? x.json() : null)).catch(() => null); // the page still works without the extra facts
     const r = await ask('/p/' + code); if (!current()) return;
     if (r.status === 404) return message('No record found', 'Nothing is recorded under this code. If it came from a pack, treat the pack as not verified.');
     if (r.status === 429) return message('The record could not be opened', 'Too many look-ups in one minute. Wait a minute and try again.', true);
     if (r.status !== 200 || !['verified', 'partly_verified', 'warning'].includes(r.body.result)) throw Error('Unexpected answer');
-    view = r.body;
+    view = { ...r.body, detail: await more };
   } catch { if (current()) message('The record could not be opened', 'We could not reach the record service. This says nothing about the pack. Check your connection and try again.', true); return; }
   checked = await inspect(code, view.blockchain.seal).catch(() => ({ state: 'unknown' }));
   if (current()) paint(view, checked);

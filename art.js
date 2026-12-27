@@ -1,5 +1,5 @@
 // Drawings of the animals, taken from the first demo page.
-const TG=(x,y,t,r=8)=>`<g transform="rotate(${r} ${x} ${y})"><rect x="${x-17}" y="${y-12}" width="34" height="25" rx="4" fill="#ffd02e" stroke="#b98d00"/><circle cx="${x}" cy="${y-8}" r="2.200" fill="#8a6a00"/><text x="${x}" y="${y+8}" text-anchor="middle" font-family="Barlow Semi Condensed,sans-serif" font-weight="700" font-size="13" fill="#24140e">${t}</text></g>`;
+const TG=(x,y,t,r=8)=>`<g transform="rotate(${r} ${x} ${y})"><rect x="${x-17}" y="${y-12}" width="34" height="25" rx="4" fill="#ffd02e" stroke="#b98d00"/><circle cx="${x}" cy="${y-8}" r="2.200" fill="#8a6a00"/><text x="${x}" y="${y+8}" text-anchor="middle" font-family="Source Sans 3,sans-serif" font-weight="700" font-size="13" fill="#24140e">${t}</text></g>`;
 const leg=(x,y,w,c,f='#231714',k=0)=>`<path d="M${x} ${y} L${x+w*.1+k} ${232} H${x+w*.75+k} L${x+w} ${y}Z" fill="${c}"/><path d="M${x+w*.05+k} 228h${w*.75}v11h${-w*.85}z" fill="${f}"/>`;
 const ART={
 sheep:(a,b,t)=>`${leg(104,150,17,'#4a3a33')}${leg(196,150,17,'#4a3a33')}

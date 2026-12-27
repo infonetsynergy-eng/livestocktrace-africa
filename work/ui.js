@@ -7,7 +7,7 @@ export const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCo
 export const day = (d) => { const x = new Date(d); return !d || isNaN(x) ? '' : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
 export const clock = (d) => new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 /** Today shows the time, this year the day and month, and older dates the year too. */
-export const brief = (d) => { const x = new Date(d), n = new Date(); return !d || isNaN(x) ? '' : x.toDateString() === n.toDateString() ? clock(x) : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(x.getFullYear() !== n.getFullYear() && { year: 'numeric' }) }); };
+export const brief = (d) => { const x = new Date(d), n = new Date(); return !d || isNaN(x) ? '' : x.toDateString() === n.toDateString() ? clock(x) : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(x.getFullYear() !== n.getFullYear() && { year: 'numeric' }) }).replace(/ /g, '\u00a0'); };
 export const num = (n) => n === null || n === undefined || n === '' ? '' : Number(n).toLocaleString('en-GB', { maximumFractionDigits: 1 });
 export const many = (n, one, more) => `${num(n)} ${n === 1 ? one : more}`;
 export const country = (c) => { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(c); } catch { return c ?? ''; } };
