@@ -1,0 +1,42 @@
+// The livestock registry and the identification desk: the same animals, looked at for two different jobs.
+import { show } from '../codes.js';
+import { act, address, labelFor } from '../record.js';
+import { context, kindName, screen } from '../session.js';
+import { $, clicks, country, csv, day, h, head, id, ledger, many, none, num, options, page, paint, save, since, st } from '../ui.js';
+
+export const animalState = (a) => a.missing_since && a.status !== 'dead' ? ['bad', 'Missing', 'missing'] : a.status === 'dead' ? ['off', 'Dead', 'dead'] : a.status === 'slaughtered' ? ['off', 'Slaughtered', 'slaughtered'] : a.status === 'transit' ? ['warn', 'On the road', 'transit'] : a.hold ? ['warn', 'Medicine hold', 'hold'] : ['ok', 'Alive', 'alive'];
+const STATES = [['alive', 'Alive and clear'], ['hold', 'Medicine hold'], ['transit', 'On the road'], ['missing', 'Missing'], ['slaughtered', 'Slaughtered'], ['dead', 'Dead']], WHERE = { farm: 'On a farm', market: 'At a centre', slaughterhouse: 'At a slaughterhouse' };
+const find = (a) => [a.code, show(a.code), a.breed, kindName(a.species), a.visual, a.place, a.holder, a.origin.name, a.origin.region, ...a.official.map((o) => o.value)].filter(Boolean).join(' ');
+export const size = (a) => a.group ? a.head_left === a.head ? `${num(a.head)} head` : `${num(a.head_left)} of ${num(a.head)} head` : a.sex ?? '';
+/** A choice made in the address, such as #registry?state=missing, sets the filters. */
+export const preset = (params, keys) => { const p = Object.fromEntries(keys.map((k) => [k, params.get(k)]).filter(([, v]) => v)); return Object.keys(p).length ? p : undefined; };
+const live = (a) => ['farm', 'transit'].includes(a.status) && a.head_left > 0;
+
+export async function registryPage(alive, params) {
+  const [x, r] = await Promise.all([context(), screen('registry')]); if (!alive()) return; const rows = r.rows, on = rows.filter(live), heads = on.reduce((n, a) => n + a.head_left, 0);
+  paint(`${head('Livestock registry', `${many(heads, 'live animal', 'live animals')} in ${many(on.length, 'record', 'records')}${rows.length > on.length ? `, and ${num(rows.length - on.length)} closed records` : ''}.`, `${act(x, 'register', '', 'btn small')}${act(x, 'split')}`)}${r.cut ? '<p class="box warn">Only the newest 2,000 records are listed.</p>' : ''}<div id="list"></div>`);
+  ledger($('list'), { name: 'registry', rows, search: find, sort: ['at', -1], href: (a) => '#code-' + a.code, preset: preset(params, ['q', 'state', 'kind', 'where', 'place']), empty: ['No animal is registered yet', x.rights.includes('register') ? 'Register the first one, or accept a handover from another business.' : 'Animals appear here when a business gives you access or hands them over.'],
+    cols: [{ k: 'code', label: 'Passport', p: 1, cls: 'id', html: (a) => id(a.code), get: (a) => show(a.code) }, { k: 'state', label: 'State', p: 2, get: (a) => animalState(a)[1], html: (a) => st(...animalState(a)) }, { k: 'kind', label: 'Kind and breed', tag: false, get: (a) => [kindName(a.species), a.breed].filter(Boolean).join(', '), html: (a) => `${h(kindName(a.species))}<small> ${h(a.breed ?? '')}</small>` },
+      { k: 'size', label: 'Sex or size', tag: false, get: size }, { k: 'place', label: 'Now at', get: (a) => ['slaughtered', 'dead'].includes(a.status) ? '' : a.status === 'transit' ? 'On the road' : a.place ?? a.holder ?? 'Another business' }, { k: 'origin', label: 'Origin', get: (a) => a.origin.name ?? '', html: (a) => `${h(a.origin.name ?? 'Another farm')}<small> ${h([a.origin.region, a.origin.country && country(a.origin.country)].filter(Boolean).join(', '))}</small>` },
+      { k: 'vaccinated', label: 'Last vaccine', p: 0, get: (a) => a.vaccinated_at ?? '', html: (a) => a.vaccinated_at ? h(day(a.vaccinated_at)) : '<span class="soft">None</span>' }, { k: 'at', label: 'Registered', get: (a) => a.registered_at, html: (a) => h(day(a.registered_at)) }],
+    filters: [{ k: 'state', label: 'State', options: STATES, test: (a, v) => animalState(a)[2] === v }, { k: 'kind', label: 'Kind', options: options(rows, (a) => a.species, kindName), test: (a, v) => a.species === v }, { k: 'where', label: 'Now at', options: Object.entries(WHERE), test: (a, v) => a.status === 'farm' && a.place_kind === v }, { k: 'ours', label: 'Kept by', options: [['yes', 'Us'], ['no', 'Others']], test: (a, v) => a.held_by_us === (v === 'yes') },
+      { k: 'country', label: 'Origin', options: options(rows, (a) => a.origin.country, country), test: (a, v) => a.origin.country === v }, { k: 'place', label: 'Place', options: options(rows, (a) => a.place_id, (v) => rows.find((a) => a.place_id === v).place), test: (a, v) => a.place_id === v }, since('Registered from', 'from', (a) => a.registered_at), since('to', 'atTo', (a) => a.registered_at)] });
+}
+
+const GAPS = { tag: ['No ear tag number', (a) => !a.visual], official: ['No official number', (a) => !a.official.length], disputed: ['Official number used twice', (a) => a.official.some((o) => o.disputed)] };
+export async function identificationPage(alive, params) {
+  const [x, r] = await Promise.all([context(), screen('registry')]); if (!alive()) return; const rows = r.rows.filter((a) => live(a) && (a.held_by_us || x.orgKind === 'vet')), gap = params.get('gap');
+  paint(`${head('Identification', 'Every animal has one passport code for life. Ear tags and official numbers are added to it.', `${act(x, 'identify', '', 'btn small')}${act(x, 'retag')}`)}
+  ${rows.length ? `<dl class="sums">${[['', 'Animals and groups', rows.length], ...Object.entries(GAPS).map(([k, [l, f]]) => [k, l, rows.filter(f).length])].map(([k, l, n]) => `<div class="${k && n && k === 'disputed' ? 'look' : ''}"><dt>${l}</dt><dd>${k && n ? `<a href="#identification?gap=${k}">${num(n)}</a>` : num(n)}</dd></div>`).join('')}</dl>` : ''}<div id="list"></div><section id="sheet"></section>`);
+  if (!rows.length) { $('list').innerHTML = none('No live animal is in your care', 'Register an animal first. It gets its passport code at once.'); return; }
+  ledger($('list'), { name: 'identification', rows, search: find, sort: ['at', -1], preset: gap ? { gap } : params.size ? undefined : {}, href: (a) => '#code-' + a.code, pick: (a) => a.code, tools: '<button type="button" class="btn small" data-labels disabled>Print labels</button><button type="button" class="btn two small" data-blank>Codes for a tag maker</button>',
+    cols: [{ k: 'code', label: 'Passport', p: 1, cls: 'id', get: (a) => show(a.code), html: (a) => id(a.code) }, { k: 'kind', label: 'Kind', p: 2, get: (a) => `${kindName(a.species)}${a.group ? `, ${num(a.head_left)} head` : ''}` }, { k: 'visual', label: 'Ear tag', get: (a) => a.visual ?? '', html: (a) => a.visual ? h(a.visual) : '<span class="soft">None</span>' },
+      { k: 'official', label: 'Official number', get: (a) => a.official.map((o) => `${o.value} (${o.type}, ${o.issuer})`).join('; '), html: (a) => a.official.map((o) => `${h(o.value)}<small> ${h(o.type)}, ${h(o.issuer)}. ${o.disputed ? st('bad', 'Used twice') : 'As recorded, not checked with the issuer'}</small>`).join('') || '<span class="soft">None</span>' }, { k: 'place', label: 'Now at', get: (a) => a.place ?? '' }, { k: 'at', label: 'Registered', get: (a) => a.registered_at, html: (a) => h(day(a.registered_at)) }],
+    filters: [{ k: 'gap', label: 'Missing', options: Object.entries(GAPS).map(([k, [l]]) => [k, l]), test: (a, v) => GAPS[v][1](a) }, { k: 'kind', label: 'Kind', options: options(rows, (a) => a.species, kindName), test: (a, v) => a.species === v }] });
+  let chosen = []; const button = page.querySelector('[data-labels]'); $('list').addEventListener('picked', (e) => { chosen = e.detail; button.disabled = !chosen.length; button.textContent = chosen.length ? `Print ${many(chosen.length, 'label', 'labels')}` : 'Print labels'; });
+  clicks(async (s) => {
+    if ('blank' in s) { const list = rows.filter((a) => !chosen.length || chosen.includes(a.code)); saveCodes(list); }
+    if ('labels' in s) { const list = chosen.slice(0, 200); $('sheet').innerHTML = `<h2 class="noprint">Labels</h2><div class="labels">${(await Promise.all(list.map((c) => labelFor(c, '')))).join('')}</div>`; $('list').classList.add('noprint'); $('sheet').scrollIntoView(); print(); }
+  });
+}
+const saveCodes = (list) => save(`demo-tag-codes-${new Date().toISOString().slice(0, 10)}.csv`, csv([['Code', 'Text to print', 'Address in the QR code', 'Kind'], ...list.map((a) => [a.code, show(a.code), address(a.code), kindName(a.species)])]));
