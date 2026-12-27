@@ -4,12 +4,12 @@ import { bitcoinCheck, fromBase64, recordsMatch } from './verify.js';
 import { LANGUAGES, translate } from './words.js';
 
 const API = 'https://clulubtmmxaawjqdgief.supabase.co/functions/v1/api';
-const EXPLORER = 'https://blockstream.info';
+const BITCOIN_SITES = ['https://blockstream.info', 'https://mempool.space'];
 // The invented packs that were loaded into the service. Change these if the sample data is loaded again.
 const SAMPLES = [
-  { code: 'ZYQXYD5WVZR', product: 'Beef', species: 'Cattle', from: 'NG', to: 'AE' },
-  { code: 'JYZ3QRAXX9N', product: 'Lamb', species: 'Sheep', from: 'AU', to: 'GB' },
-  { code: 'P7BJ9NQVW9C', product: 'Chicken', species: 'Chicken', from: 'BR', to: 'AE' },
+  { code: '5V2TR2K6JT4', product: 'Beef', species: 'Cattle', from: 'NG', to: 'AE' },
+  { code: '4RUR46U2ZW3', product: 'Lamb', species: 'Sheep', from: 'AU', to: 'GB' },
+  { code: '3KPESGZFWYD', product: 'Chicken', species: 'Chicken', from: 'BR', to: 'AE' },
 ];
 const STEPS = { register: 'Registered on the farm', vaccinate: 'Vaccinated', treat: 'Treated with medicine', feed: 'Fed', accept: 'Handed over', depart: 'Left by road', arrive: 'Arrived and counted', ante: 'Health check before slaughter', slaughter: 'Slaughter recorded', inspect: 'Meat inspected', batch: 'Cut and packed into a batch', halal: 'Halal certificate recorded', halalstop: 'Halal certificate stopped', export: 'Export documents recorded', ship: 'Sent to the shop', receive: 'Received by the shop', shelf: 'Put on the shelf', recall: 'Recalled', missing: 'Reported missing', found: 'Found again', correct: 'A record was corrected' };
 
@@ -65,7 +65,7 @@ async function inspect(code, seal) {
   const { status, body } = await ask(`/p/${code}/proof`); if (status !== 200) throw Error('No proof');
   if (!body.seal) return { state: 'unsealed' };
   if (body.seal !== seal || !await recordsMatch(body)) return { state: 'mismatch', proof: body };
-  const bitcoin = await bitcoinCheck(body, EXPLORER + '/api').catch(() => undefined);
+  const bitcoin = await bitcoinCheck(body, BITCOIN_SITES).catch((e) => ({ unread: true, block: e.block }));
   return { state: 'match', proof: body, bitcoin };
 }
 
@@ -118,9 +118,9 @@ function paint(v, c) {
   if (c.state === 'unknown') seals.push(line('w', t('Your phone could not check the seal this time')));
   if (c.state === 'unsealed') seals.push(line('w', t('The newest records are not sealed yet')));
   if (c.state === 'match') {
-    if (c.bitcoin) seals.push(line('y', t('The seal is in Bitcoin block {n}', { n: c.bitcoin.block }), `${t('Written {d}. Your phone checked this with a public Bitcoin website.', { d: day(c.bitcoin.time) })} <a href="${EXPLORER}/block/${c.bitcoin.id}" target="_blank" rel="noopener noreferrer">${t('See the block')}</a>`));
+    if (c.bitcoin?.unread) seals.push(line('w', t('The Bitcoin website could not be reached to check the block'), c.bitcoin.block ? `${t('The proof names Bitcoin block {n}. Try again later.', { n: c.bitcoin.block })} <a href="https://mempool.space/block/${c.bitcoin.block}" target="_blank" rel="noopener noreferrer">${t('See the block')}</a>` : ''));
+    else if (c.bitcoin) seals.push(line('y', t('The seal is in Bitcoin block {n}', { n: c.bitcoin.block }), `${t('Written {d}. Your phone checked this with a public Bitcoin website.', { d: day(c.bitcoin.time) })} <a href="${c.bitcoin.site}/block/${c.bitcoin.id}" target="_blank" rel="noopener noreferrer">${t('See the block')}</a>`));
     else if (c.bitcoin === false) seals.push(line('n', t('The Bitcoin block does not hold this seal')));
-    else if (c.bitcoin === undefined) seals.push(line('w', t('The Bitcoin website could not be reached to check the block')));
     else if (c.proof.bitcoin?.length) seals.push(line('w', t('The seal has been sent and is waiting for a Bitcoin block'), t('This can take some hours. Until then it is not proven on the blockchain.')));
     else seals.push(line('w', t('The seal has not been sent to Bitcoin yet')));
   }

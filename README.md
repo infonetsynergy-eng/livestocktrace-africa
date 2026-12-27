@@ -22,5 +22,5 @@ Netlify: publish this folder as it is, with no build command (`netlify.toml` say
 ## Good to know
 - The records come from the demonstration service named at the top of `app.js`. The address is also in the `Content-Security-Policy` line of `index.html`; change both together.
 - The page checks that no record changed after it was sealed. It cannot show that a record was true when it was written.
-- The sample codes are listed in `app.js`. The sample packs have a use-by date of 10 January 2027 and show a warning after that.
+- The sample codes are listed in `app.js`. The sample packs have a use-by date of 25 June 2027 and show a warning after that.
 - Search engines are asked not to list the page (`noindex`), because its certificates are invented.

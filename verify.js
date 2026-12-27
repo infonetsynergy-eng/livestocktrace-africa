@@ -47,13 +47,19 @@ export async function bitcoinClaims(file, seal) {
 }
 export const fromBase64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
-/** {block, time} when a Bitcoin block really holds the seal, false when it does not, null when no proof names a block yet. */
-export async function bitcoinCheck(proof, explorer) {
+/** {block, id, time, site} when a Bitcoin block really holds the seal, false when it does not, null when no proof names a block yet.
+ *  Tries each public Bitcoin website in turn, because each one limits how often it answers. */
+export async function bitcoinCheck(proof, sites) {
   const claims = []; for (const b of proof.bitcoin ?? []) claims.push(...await bitcoinClaims(fromBase64(b.ots), proof.seal));
   if (!claims.length) return null;
   const { block, root } = claims.sort((a, b) => a.block - b.block)[0];
-  const get = async (path) => { const r = await fetch(explorer + path, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw Error('The block explorer did not answer'); return r; };
-  const id = (await (await get('/block-height/' + block)).text()).trim(); if (!/^[0-9a-f]{64}$/.test(id)) throw Error('Unexpected answer from the block explorer');
-  const b = await (await get('/block/' + id)).json();
-  return b.merkle_root === root ? { block, id, time: b.timestamp * 1000 } : false;
+  const read = async (site) => {
+    const get = async (path) => { const r = await fetch(site + '/api' + path, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw Error('The block explorer did not answer'); return r; };
+    const id = (await (await get('/block-height/' + block)).text()).trim(); if (!/^[0-9a-f]{64}$/.test(id)) throw Error('Unexpected answer from the block explorer');
+    const b = await (await get('/block/' + id)).json();
+    if (typeof b.merkle_root !== 'string') throw Error('Unexpected answer from the block explorer');
+    return b.merkle_root === root ? { block, id, time: b.timestamp * 1000, site } : false;
+  };
+  let problem; for (const site of sites) try { return await read(site); } catch (e) { problem = e; }
+  throw Object.assign(Error('No Bitcoin website answered'), { block, cause: problem });
 }
