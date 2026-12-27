@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LivestockTrace: scan a pack (demonstration)</title>
+<meta name="description" content="Demonstration with invented data. Scan a pack of meat and see its recorded journey from farm to shop.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#8c3518">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src https://clulubtmmxaawjqdgief.supabase.co https://blockstream.info; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="demo" id="demo"></div>
+<header><div class="wrap"><a class="name" href="#">LivestockTrace Africa</a><select id="lang"></select></div></header>
+<main id="page" tabindex="-1"><noscript><p class="wrap">This page needs JavaScript to read a pack's record.</p></noscript></main>
+<footer><div class="wrap" id="foot"></div></footer>
+<dialog id="scanner" aria-labelledby="aim">
+<p id="aim"></p>
+<div class="view"><video id="video" playsinline muted></video></div>
+<p id="scanmsg" role="alert"></p>
+<div class="acts"><label class="btn two"><span id="photolabel"></span><input id="photo" type="file" accept="image/*"></label><button class="btn two" id="stop"></button></div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
