@@ -161,10 +161,14 @@ async function saved(form, d) {
   ${code ? await labelFor(code) : ''}<div class="acts noprint"><a class="btn" href="#">Back to today</a>${code ? '<button class="btn two" data-print>Print the label</button>' : ''}</div></div>`);
   line(context()); scrollTo(0, 0); page.focus({ preventScroll: true });
 }
+// The record is already saved when this runs, so a square that can't be drawn must never look like a failed record.
 async function labelFor(code) {
-  if (!window.qrcode) await load('lib/qrcode.js');
-  const q = window.qrcode(0, 'M'); q.addData(`${SITE}#v-${code}`); q.make();
-  return `<div class="label"><span class="stamp">Sample label</span>${q.createSvgTag({ scalable: true, margin: 4 })}<div class="no">${h(show(code))}</div><p>Anyone can scan this to see the public record.</p></div>`;
+  let square = '';
+  try {
+    if (!window.qrcode) await load('lib/qrcode.js');
+    const q = window.qrcode(0, 'M'); q.addData(`${SITE}#v-${code}`); q.make(); square = q.createSvgTag({ scalable: true, margin: 4 });
+  } catch (e) { console.warn('The label could not be drawn', e); }
+  return `<div class="label"><span class="stamp">Sample label</span>${square}<div class="no">${h(show(code))}</div><p>${square ? 'Anyone can scan this to see the public record.' : 'This phone could not draw the square to scan. Write the code on the tag.'}</p></div>`;
 }
 
 /* ---------- animals ---------- */

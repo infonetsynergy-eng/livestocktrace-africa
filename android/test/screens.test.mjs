@@ -51,6 +51,9 @@ await step('a refused record is explained and stays until it is read', async () 
   await net(true); await say('Nothing was saved online.'); await shot('8-refused'); await page.reload(); await say('Nothing was saved online.'); for (let i = 0; i < 8 && await page.locator('[data-seen]').count(); i++) { const n = await page.locator('[data-seen]').count(); await page.locator('[data-seen]').first().click(); await page.waitForFunction((k) => document.querySelectorAll('[data-seen]').length < k, n); }
   assert.equal((await phone('state')).ok.queue.length, 0);
 });
+await step('a label that cannot be drawn does not hide the animal', async () => {
+  await page.evaluate(() => { window.kept = window.qrcode; window.qrcode = () => { throw 'glog(0)'; }; }); await go('#code-' + goat); await say('could not draw the square'); await say('Kano Brown'); await page.evaluate(() => { window.qrcode = window.kept; }); await today();
+});
 await step('an ended session keeps the records and asks for the password', async () => {
   await net(false); await go('#do-weigh/' + goat); await page.fill('#v-kg', '19'); await save(); await say('Saved on this phone'); await service('expireall'); await net(true); await line('Sign in again'); assert.equal((await unsent()).length, 1);
   await page.locator('#line').click(); await page.fill('#password', 'test only'); await page.getByRole('button', { name: 'Sign in', exact: true }).click(); await line('All records are sent'); assert.equal((await service('events')).at(-1).d.kg, 19);

@@ -16,7 +16,7 @@ export const signIn = (name, password) => start('signIn', name, password);
 export const signOut = (user) => start('signOut', user);
 let running = null;
 /** Sends what is waiting and renews the local copy. Asking again while it runs starts nothing new. */
-export const sync = () => running ??= start('sync').finally(() => { running = null; });
+export const sync = () => { if (!running) running = start('sync').finally(() => { running = null; }); return running; };
 export const syncing = () => !!running;
 
 const kept = (path) => open(phone.cached(path));
