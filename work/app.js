@@ -300,7 +300,7 @@ const go = (hash) => { if (location.hash === hash || hash === '#' && !location.h
 async function route() {
   const mine = ++visit, live = () => mine === visit, at = decodeURIComponent(location.hash.slice(1)), join = /^join-([\w-]{20,100})$/.exec(at)?.[1];
   if (moved) { scrollTo(0, 0); page.focus({ preventScroll: true }); } moved = true;
-  const top = () => { const p = service.current(), w = $('who'); w.hidden = !p || !!join; w.textContent = p ? p.username : ''; $('tabs').hidden = !p || !me || !!join; if (!p || !me) return; const j = job(), tabs = [['', 'Today'], ['animals', 'Animals'], ['meat', 'Meat'], ...(j.admin ? [['team', 'People']] : [])]; $('tabs').firstElementChild.innerHTML = tabs.map(([k, l]) => `<a href="#${k}" ${at === k ? 'aria-current="page"' : ''}>${l}</a>`).join(''); };
+  const top = () => { const p = service.current(), w = $('who'); w.hidden = !p || !!join; w.textContent = p ? p.username : ''; $('tabs').hidden = !p || !me || !!join; if (!p || !me) return; const j = job(), tabs = [['', 'Today'], ['animals', 'Animals'], ['meat', 'Meat'], ...(j.admin ? [['team', 'People']] : [])]; $('tabs').firstElementChild.innerHTML = tabs.map(([k, l]) => `<a href="#${k}" ${at === k ? 'aria-current="page"' : ''}>${l}</a>`).join('') + '<a href="reports/">Reports</a>'; };
   top(); if (join) return joinPage(join, live); if (!service.current()) return signInPage(service.people().length ? '' : notices.splice(0).map((n) => n.text).join(' '));
   if (!page.querySelector('.wrap') || page.querySelector('.narrow form')) paint('<p role="status" class="lead">Loading</p>');
   try {
